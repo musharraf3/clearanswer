@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -72,9 +71,7 @@ def _print(result: DecodeResult) -> None:
 
 def cmd_decode(args: argparse.Namespace) -> int:
     eob = json.loads(Path(args.eob).read_text(encoding="utf-8"))
-    offline = args.offline or not os.environ.get("ANTHROPIC_API_KEY")
-    if offline and not args.offline:
-        print("(no ANTHROPIC_API_KEY — replaying cached output from a real API run)\n")
+    offline = not args.live
     if offline:
         from .offline import run_offline
         result = run_offline(eob, args.arm)
@@ -91,7 +88,7 @@ def cmd_decode(args: argparse.Namespace) -> int:
 def cmd_report(args: argparse.Namespace) -> int:
     from .report import write_report
     eob = json.loads(Path(args.eob).read_text(encoding="utf-8"))
-    offline = args.offline or not os.environ.get("ANTHROPIC_API_KEY")
+    offline = not args.live
     if offline:
         from .offline import run_offline
         result = run_offline(eob, args.arm)
@@ -117,14 +114,18 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--eob", required=True)
     d.add_argument("--arm", default="worker+skill",
                    choices=["worker", "worker+skill", "teacher+skill"])
-    d.add_argument("--offline", action="store_true")
+    mode = d.add_mutually_exclusive_group()
+    mode.add_argument("--offline", action="store_true", help="Use bundled results (default)")
+    mode.add_argument("--live", action="store_true", help="Explicitly send case data to Anthropic; use synthetic data only")
     d.add_argument("--json", action="store_true")
     d.set_defaults(func=cmd_decode)
     r = sub.add_parser("report", help="Render the glass-box HTML report")
     r.add_argument("--eob", required=True)
     r.add_argument("--arm", default="worker+skill",
                    choices=["worker", "worker+skill", "teacher+skill"])
-    r.add_argument("--offline", action="store_true")
+    mode = r.add_mutually_exclusive_group()
+    mode.add_argument("--offline", action="store_true", help="Use bundled results (default)")
+    mode.add_argument("--live", action="store_true", help="Explicitly send case data to Anthropic; use synthetic data only")
     r.add_argument("--out", default="report")
     r.set_defaults(func=cmd_report)
     l = sub.add_parser("list-eobs", help="List bundled example EOBs")

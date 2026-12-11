@@ -59,8 +59,9 @@ python -m clearanswer decode --eob examples/eobs/eob_06.json --offline
 python -m clearanswer report --eob examples/eobs/eob_06.json --offline
 
 # Live mode + full evals (uses urllib — still zero dependencies):
+# Explicit --live sends input data to Anthropic. Use synthetic data only.
 export ANTHROPIC_API_KEY=sk-ant-...
-python -m clearanswer decode --eob examples/eobs/eob_09.json --arm worker+skill
+python -m clearanswer decode --eob examples/eobs/eob_09.json --arm worker+skill --live
 python evals/run_evals.py
 ```
 

@@ -34,6 +34,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from clearanswer.safe_paths import scoped_file  # noqa: E402
+
 from clearanswer.corpus import chunk_index, load_corpus  # noqa: E402
 from clearanswer.grounding import apply_guard  # noqa: E402
 from clearanswer.models import DecodeResult  # noqa: E402
@@ -95,7 +97,7 @@ def score_case(r: DecodeResult, gold: dict) -> dict:
 
 
 def get_result(eob: dict, arm: str, skip_cached: bool) -> DecodeResult:
-    cache = OUT / f"{eob['eob_id']}__{arm.replace('+', '_')}.json"
+    cache = scoped_file(OUT, f"{eob['eob_id']}__{arm.replace('+', '_')}.json")
     if skip_cached and cache.exists():
         r = DecodeResult.from_dict(json.loads(cache.read_text(encoding="utf-8")))
         return apply_guard(r, chunk_index(load_corpus()))

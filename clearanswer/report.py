@@ -11,6 +11,8 @@ from __future__ import annotations
 import html
 from pathlib import Path
 
+from .safe_paths import scoped_file
+
 from .corpus import Chunk
 from .models import DecodeResult, Severity
 
@@ -132,6 +134,6 @@ All data on this page is synthetic.</footer></div></body></html>""")
 
 def write_report(result: DecodeResult, eob: dict, by_id: dict[str, Chunk], out_dir: Path) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / f"{result.eob_id}__{result.arm.replace('+', '_')}.html"
+    path = scoped_file(out_dir, f"{result.eob_id}__{result.arm.replace('+', '_')}.html")
     path.write_text(render(result, eob, by_id), encoding="utf-8")
     return path
