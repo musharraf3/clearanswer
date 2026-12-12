@@ -31,7 +31,7 @@ padding:12px 16px;font-size:14.5px;line-height:1.5}
 <tr><th>Arm</th><th>Line category<br>accuracy</th><th>Must-mention<br>coverage</th><th>Citation<br>groundedness</th><th>Escalation<br>accuracy</th><th>Reading<br>grade</th><th>Cost<br>(10 cases)</th></tr>
 <tr>
   <td><div class="arm">worker</div><div class="model">Haiku 4.5 alone</div></td>
-  <td class="num">81%</td><td class="num">81%</td><td class="num">100%</td><td class="num">10/10</td><td class="num">8.0</td><td class="num">$0.05</td>
+  <td class="num">93%</td><td class="num">81%</td><td class="num">100%</td><td class="num">10/10</td><td class="num">8.0</td><td class="num">$0.05</td>
 </tr>
 <tr class="hero">
   <td><div class="arm">worker + skill pack ← the product</div><div class="model">Haiku 4.5 + skills authored by Fable 5</div></td>
@@ -43,7 +43,7 @@ padding:12px 16px;font-size:14.5px;line-height:1.5}
 </tr>
 </table>
 
-<div class="takeaway"><b>The skill pack closed the entire gap.</b> Haiku's line-category accuracy went from 81% to 100% — matching the frontier teacher — while must-mention coverage edged past it, at <b>1/15th the measured cost</b>. The expertise was authored once by the frontier model; the cheap model executes it on every claim.</div>
+<div class="takeaway"><b>The skill pack closed the remaining gap.</b> Haiku's line-category accuracy went from 93% (13 of 14 lines) to 100% — matching the frontier teacher — while must-mention coverage edged past it, at <b>1/15th the measured cost</b>. The expertise was authored once by the frontier model; the cheap model executes it on every claim.</div>
 
-<div class="foot">Groundedness (verbatim-quote verification) and math-error detection are enforced by deterministic code in every arm — the architecture, not the model, carries them. Small suite: 10 cases, 14–16 gold-labeled lines per arm. github.com/musharraf3/clearanswer</div>
+<div class="foot">Groundedness (verbatim-quote verification) and math-error detection are enforced by deterministic code in every arm — the architecture, not the model, carries them. Small suite: 10 cases, 14 gold-labeled lines; a line counts only when the model returns it exactly once with an accepted category. github.com/musharraf3/clearanswer</div>
 </body></html>

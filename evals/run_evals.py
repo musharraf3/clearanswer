@@ -68,14 +68,30 @@ def member_text(r: DecodeResult) -> str:
     return " ".join([r.summary] + [l.explanation for l in r.lines] + r.actions)
 
 
-def score_case(r: DecodeResult, gold: dict) -> dict:
-    cat_ok = cat_n = 0
+def score_lines(r: DecodeResult, gold_lines: dict) -> tuple[int, int, int]:
+    """Line category accuracy, counted per gold line.
+
+    A gold line is correct only when the model returns exactly one row for it
+    and that row's category is on the accept-list. The denominator is the
+    number of gold lines, so a model that repeats a line cannot add to it.
+    Returns (correct, gold lines, extra rows): extra rows are duplicate rows
+    for a gold line plus rows for lines that have no gold label.
+    """
+    rows: dict[str, list] = {}
     for l in r.lines:
-        accept = gold["lines"].get(l.line_id)
-        if accept is None:
-            continue
-        cat_n += 1
-        cat_ok += l.category.value in accept
+        rows.setdefault(l.line_id, []).append(l)
+    ok = 0
+    for line_id, accept in gold_lines.items():
+        got = rows.get(line_id, [])
+        ok += len(got) == 1 and got[0].category.value in accept
+    extra = sum(
+        len(got) - 1 if line_id in gold_lines else len(got) for line_id, got in rows.items()
+    )
+    return ok, len(gold_lines), extra
+
+
+def score_case(r: DecodeResult, gold: dict) -> dict:
+    cat_ok, cat_n, extra_rows = score_lines(r, gold["lines"])
 
     text = member_text(r).lower()
     mm_ok = sum(any(v.lower() in text for v in variants) for variants in gold["must_mention"])
@@ -86,7 +102,7 @@ def score_case(r: DecodeResult, gold: dict) -> dict:
 
     g = r.groundedness
     return {
-        "cat_ok": cat_ok, "cat_n": cat_n, "mm_ok": mm_ok, "mm_n": mm_n,
+        "cat_ok": cat_ok, "cat_n": cat_n, "extra_rows": extra_rows, "mm_ok": mm_ok, "mm_n": mm_n,
         "flags_ok": flags_ok, "esc_ok": r.escalate == gold["expected_escalate"],
         "quotes_ok": g.verified_quotes, "quotes_n": g.total_quotes,
         "fk": fk_grade(member_text(r)),
@@ -119,7 +135,7 @@ def main() -> int:
     table_rows, arm_summaries = [], {}
 
     for arm in arms:
-        agg = {k: 0 for k in ["cat_ok", "cat_n", "mm_ok", "mm_n", "esc_ok", "flagsok",
+        agg = {k: 0 for k in ["cat_ok", "cat_n", "extra_rows", "mm_ok", "mm_n", "esc_ok", "flagsok",
                               "quotes_ok", "quotes_n", "in_tok", "out_tok"]}
         fks, model_id = [], "?"
         for path in cases:
@@ -127,13 +143,13 @@ def main() -> int:
             r = get_result(eob, arm, args.skip_cached)
             s = score_case(r, GOLD[eob["eob_id"]])
             model_id = s["model"]
-            for k in ["cat_ok", "cat_n", "mm_ok", "mm_n", "quotes_ok", "quotes_n",
+            for k in ["cat_ok", "cat_n", "extra_rows", "mm_ok", "mm_n", "quotes_ok", "quotes_n",
                       "in_tok", "out_tok"]:
                 agg[k] += s[k]
             agg["esc_ok"] += s["esc_ok"]
             agg["flagsok"] += s["flags_ok"]
             fks.append(s["fk"])
-            print(f"{arm:14s} {eob['eob_id']}: cat {s['cat_ok']}/{s['cat_n']} "
+            print(f"{arm:14s} {eob['eob_id']}: cat {s['cat_ok']}/{s['cat_n']} extra {s['extra_rows']} "
                   f"mention {s['mm_ok']}/{s['mm_n']} grounded {s['quotes_ok']}/{s['quotes_n']} "
                   f"esc {'OK' if s['esc_ok'] else 'MISS'} fk {s['fk']:.1f}")
 
@@ -143,6 +159,7 @@ def main() -> int:
         arm_summaries[arm] = {
             "model": model_id,
             "cat": f"{agg['cat_ok']}/{agg['cat_n']} ({agg['cat_ok']/max(1,agg['cat_n']):.0%})",
+            "extra": str(agg["extra_rows"]),
             "mm": f"{agg['mm_ok']}/{agg['mm_n']} ({agg['mm_ok']/max(1,agg['mm_n']):.0%})",
             "ground": f"{agg['quotes_ok']}/{agg['quotes_n']} ({agg['quotes_ok']/max(1,agg['quotes_n']):.0%})",
             "esc": f"{agg['esc_ok']}/{n}",
@@ -151,19 +168,24 @@ def main() -> int:
             "cost": f"${cost:.4f}",
         }
         table_rows.append(
-            f"| {arm} | {model_id} | {arm_summaries[arm]['cat']} | {arm_summaries[arm]['mm']} "
+            f"| {arm} | {model_id} | {arm_summaries[arm]['cat']} | {arm_summaries[arm]['extra']} "
+            f"| {arm_summaries[arm]['mm']} "
             f"| {arm_summaries[arm]['ground']} | {arm_summaries[arm]['esc']} "
             f"| {arm_summaries[arm]['fk']} | {arm_summaries[arm]['cost']} |")
         print(f"== {arm}: {arm_summaries[arm]}\n")
 
     md = f"""# ClearAnswer eval results
 
-Generated {date.today().isoformat()} · {len(cases)} synthetic EOB cases · all numbers from REAL API runs
+Scored {date.today().isoformat()} · {len(cases)} synthetic EOB cases · all numbers from REAL API runs
 (cached in `examples/outputs/`; math-flag detection is deterministic code and identical across arms).
 
-| Arm | Model | Line category acc. | Must-mention coverage | Citation groundedness | Escalation acc. | FK grade | Total cost |
-|---|---|---|---|---|---|---|---|
+| Arm | Model | Line category acc. | Extra rows | Must-mention coverage | Citation groundedness | Escalation acc. | FK grade | Total cost |
+|---|---|---|---|---|---|---|---|---|
 {chr(10).join(table_rows)}
+
+**Line category accuracy** is counted per gold-labeled line: a line is correct only when
+the model returns exactly one row for it with an accepted category. **Extra rows** counts
+rows beyond that: repeats of a gold line, and rows for lines with no gold label.
 
 **Reading the table:** "worker" is Haiku 4.5 alone; "worker+skill" adds the skill pack
 authored by Claude Fable 5 (`skills/eob-decoding.md`); "teacher+skill" is Fable 5 itself,
