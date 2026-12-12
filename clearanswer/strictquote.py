@@ -124,15 +124,20 @@ _NO_SPELLING_RULES = frozenset(
 )
 
 _CURRENCY = "$€£¥₹"
-_NUMBER = r"[0-9][0-9,]*(?:\.[0-9]+)?%?"
+_NUMBER = r"(?:[0-9][0-9,]*(?:\.[0-9]+)?|\.[0-9]+)%?"
 _THOUSANDS = re.compile(r"[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?%?")
 
 _TOKEN = re.compile(
     rf"""
     (?P<brk>\n[ \t]*(?:\n|[-*•][ \t]|[0-9]+[.)][ \t]))
     | (?P<op><=|>=|=<|=>|\+/-|-/\+|!=|==|~=|<|>|=|~|\^
-           |(?<=[0-9][ \t])[-/](?=[ \t][-+{_CURRENCY}]?[0-9])
-           |(?<=[0-9%])/(?=[a-z]))
+           |(?<=[0-9][ \t])[-/:*](?=[ \t]*[-+{_CURRENCY}]?[0-9])
+           |(?<=[0-9])[-/:*](?=[ \t]+[-+{_CURRENCY}]?[0-9])
+           |(?<=[0-9])\*(?=[0-9])
+           |(?<=[0-9%])/(?=[ \t]*[a-z])
+           |(?<=[0-9%][ \t])/(?=[ \t]*[a-z])
+           |[-+](?=[ \t]+[{_CURRENCY}]?(?:[0-9]|\.[0-9]))
+           |%)
     | (?P<num>[-+]?[{_CURRENCY}]?[-+]?{_NUMBER}(?:[-/:][{_CURRENCY}]?{_NUMBER})*)
     | (?P<word>[a-z]+)
     | (?P<stop>[.!?;](?=\s|$))
@@ -171,7 +176,8 @@ def _prep(text: str) -> str:
     ) else text.lower()
     for k, v in _UNICODE.items():
         text = text.replace(k, v)
-    return text.replace("\r\n", "\n")
+    text = re.sub(r"[ \t]+", " ", text.replace("\r\n", "\n"))
+    return re.sub(r"(?<=[0-9]) +(?=%)", "", text)
 
 
 def _number_token(text: str, m: re.Match[str]) -> str:
@@ -199,8 +205,9 @@ def _number_token(text: str, m: re.Match[str]) -> str:
     digits = "".join(
         part.replace(",", "") if _THOUSANDS.fullmatch(part) else part for part in parts
     )
+    digits = re.sub(r"(?<![0-9])\.(?=[0-9])", "0.", digits)
     tok = f"{sign}{currency}{digits}"
-    if currency and start >= 1 and text[start - 1] == "(" and text[end : end + 1] == ")":
+    if currency and text[:start].rstrip(" \t").endswith("(") and text[end:].lstrip(" \t").startswith(")"):
         tok = f"({tok})"
     return tok
 
@@ -329,6 +336,14 @@ def check_quote(quote: str, source: str) -> QuoteCheck:
                 failures.append("crosses_sentence")
             elif _negated(i, src):
                 failures.append("cuts_off_negation")
+            elif (
+                i > 0 and src.clause[i - 1] == src.clause[i]
+                and _is_number(qt[0]) and _is_operator(ht[i - 1])
+            ) or (
+                i + n < len(ht) and src.clause[i + n] == src.clause[i + n - 1]
+                and _is_number(qt[-1]) and ht[i + n] in {"/", "%", "-", ":", "*"}
+            ):
+                failures.append("changes_operator")
             else:
                 return QuoteCheck(True, "spelling_variant" if spelling_ok else "exact")
         if failures:

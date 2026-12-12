@@ -54,7 +54,9 @@ amount in parentheses, a decimal point, a decimal comma, the separator inside
 a range, fraction, ratio or time (`10-20`, `1/2`, `120/80` and `10:30` never
 pass as `10 20` or `12`), a percent sign, comparison operators
 such as `<`, `>=` and `!=`, any other math symbol such as `≈`, and sentence
-breaks, so two fragments of the source cannot be joined into one claim. The
+breaks, so two fragments of the source cannot be joined into one claim. Leading
+decimals and spaced percentages retain their value (`.5` is `0.5`, not `5`),
+and a quote cannot crop a numeric comparison or rate qualifier at its edge. The
 only other tolerance is an explicit list of British and American spellings
 (authorisation / authorization), with no similarity threshold, so "eligible"
 never passes for "ineligible". A quote is not verified when a negation comes

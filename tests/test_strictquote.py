@@ -274,3 +274,27 @@ class NumericFormatRegressionTests(TestCase):
         ]:
             with self.subTest(quote=quote, source=src):
                 self.assertTrue(check_quote(quote, src).ok, quote)
+
+    def test_qualifiers_cannot_be_lost_at_spacing_or_quote_edges(self):
+        for quote, src in [
+            ("dose is 5 mg daily", "Dose is .5 mg daily."),
+            ("increase was 5 over baseline", "Increase was 5 % over baseline."),
+            ("dose is 10 20 mg", "Dose is 10- 20 mg."),
+            ("take 1 2 tablet daily", "Take 1 /2 tablet daily."),
+            ("charge was $50 today", "Charge was ( $50 ) today."),
+            ("140 mm Hg", "Reading was <140 mm Hg."),
+            ("payment of $5", "A payment of $5/month is due."),
+        ]:
+            with self.subTest(quote=quote, source=src):
+                self.assertFails(quote, src)
+
+    def test_alternative_spacing_retains_the_same_qualifiers(self):
+        for quote, src in [
+            ("dose is 0.5 mg daily", "Dose is .5 mg daily."),
+            ("increase was 5% over baseline", "Increase was 5 % over baseline."),
+            ("charge was ($50) today", "Charge was ( $50 ) today."),
+            ("<140 mm Hg", "Reading was <140 mm Hg."),
+            ("payment of $5/month", "A payment of $5/month is due."),
+        ]:
+            with self.subTest(quote=quote, source=src):
+                self.assertTrue(check_quote(quote, src).ok, quote)
