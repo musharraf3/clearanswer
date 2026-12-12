@@ -136,3 +136,95 @@ class MeaningKeptTests(TestCase):
 
     def test_negation_in_an_earlier_sentence_does_not_block(self):
         self.assertTrue(check_quote("chest pain at rest", "No fever. Patient reports chest pain at rest.").ok)
+
+
+class SecondReviewRegressionTests(TestCase):
+    """Signed amounts, other math symbols, long negation reach, sentence breaks."""
+
+    def assertFails(self, quote, source, reason):
+        c = check_quote(quote, source)
+        self.assertFalse(c.ok, quote)
+        self.assertEqual(c.reason, reason, quote)
+
+    def test_sign_on_an_amount_is_kept(self):
+        for quote, src in [
+            ("refund of -$50 was issued", "A refund of $50 was issued."),
+            ("refund of $50 was issued", "A refund of -$50 was issued."),
+            ("refund of $50 was issued", "A refund of $-50 was issued."),
+            ("refund of −$50 was issued", "A refund of $50 was issued."),
+            ("adjustment of $20 applied", "An adjustment of ($20) applied."),
+            ("adjustment of 20 applied", "An adjustment of $20 applied."),
+        ]:
+            with self.subTest(quote=quote):
+                self.assertFails(quote, src, "changes_number")
+
+    def test_sign_after_or_before_the_currency_symbol_is_the_same_amount(self):
+        self.assertTrue(check_quote("refund of $-50 was issued", "A refund of -$50 was issued.").ok)
+        self.assertTrue(check_quote("refund of -€50 was issued", "A refund of €-50 was issued.").ok)
+
+    def test_other_math_symbols_are_kept(self):
+        for quote, src in [
+            ("eGFR ≈ 60 at baseline", "eGFR 60 at baseline."),
+            ("eGFR 60 at baseline", "eGFR ≈ 60 at baseline."),
+            ("A1c ≠ 7 percent", "A1c = 7 percent."),
+            ("A1c != 7 percent", "A1c = 7 percent."),
+            ("titer ≪ 1 in 40", "titer < 1 in 40."),
+            ("dose ~ 5 mg daily", "dose 5 mg daily."),
+        ]:
+            with self.subTest(quote=quote):
+                self.assertFails(quote, src, "changes_operator")
+
+    def test_other_forms_of_the_same_symbol_pass(self):
+        for quote, src in [
+            ("A1c ⩽ 7 percent", "A1c ≤ 7 percent."),
+            ("A1c != 7 percent", "A1c ≠ 7 percent."),
+            ("eGFR ≈ 60 at baseline", "eGFR ≈ 60 at baseline."),
+        ]:
+            with self.subTest(quote=quote):
+                self.assertTrue(check_quote(quote, src).ok)
+
+    def test_negation_further_back_in_the_clause_blocks(self):
+        for quote, src in [
+            (
+                "cover dental implants for members",
+                "The plan does not, under the terms of this policy, cover dental implants for members.",
+            ),
+            ("dental implants are listed here", "Not covered: dental implants are listed here."),
+            (
+                "evidence of acute ischemia on the tracing",
+                "There was no clear and convincing evidence of acute ischemia on the tracing.",
+            ),
+        ]:
+            with self.subTest(quote=quote):
+                self.assertFails(quote, src, "cuts_off_negation")
+
+    def test_contrast_word_or_new_clause_ends_the_negation(self):
+        for quote, src in [
+            ("covered out of network", "Not covered in network, but covered out of network."),
+            ("imaging is covered with approval", "Labs are not covered; imaging is covered with approval."),
+            ("chest pain at rest", "No fever. Patient reports chest pain at rest."),
+        ]:
+            with self.subTest(quote=quote):
+                self.assertTrue(check_quote(quote, src).ok)
+
+    def test_quote_that_joins_two_sentences_fails(self):
+        for quote, src in [
+            ("the service is covered prior authorization is required",
+             "The service is covered. Prior authorization is required."),
+            ("the claim was denied the appeal was approved",
+             "The claim was denied!\nThe appeal was approved."),
+            ("coverage ends on Friday renewal",
+             "Coverage ends on Friday\n\nRenewal opens in March."),
+        ]:
+            with self.subTest(quote=quote):
+                self.assertFails(quote, src, "crosses_sentence")
+
+    def test_quote_that_keeps_the_break_or_an_abbreviation_passes(self):
+        for quote, src in [
+            ("the service is covered. Prior authorization is required",
+             "The service is covered. Prior authorization is required."),
+            ("visit with Dr. Smith on Monday", "A visit with Dr. Smith on Monday."),
+            ("results e.g. the lab panel", "See results, e.g. the lab panel."),
+        ]:
+            with self.subTest(quote=quote):
+                self.assertTrue(check_quote(quote, src).ok)

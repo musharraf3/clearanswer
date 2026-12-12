@@ -4,10 +4,17 @@ A quote counts as verified only when it appears in the source token for token.
 Case and spacing are ignored. Punctuation is ignored too, except where it
 carries meaning:
 
-- a sign on a number ("-5 mg" is not "5 mg"),
+- a sign on a number or an amount ("-5 mg" is not "5 mg", "-$50" is not
+  "$50", and "$-50" is the same as "-$50"),
+- a currency symbol ("$50" is not "50") and an amount in parentheses, which
+  statements use for a credit ("($50)" is not "$50"),
 - a decimal point ("1.5" is not "15"),
-- a comparison operator ("<140" is not ">140", "<=" is not "<"),
-- a percent sign.
+- a comparison operator ("<140" is not ">140", "<=" is not "<", "!=" is not
+  "="), and any other math symbol, such as "≈" or "≪", which is kept as it is,
+- a percent sign,
+- a sentence break: a quote that runs across two sentences of the source
+  must keep the break where the source has it, so two fragments cannot be
+  joined into one claim.
 
 Thousands separators are dropped ("1,000" matches "1000").
 
@@ -18,10 +25,14 @@ canceled. There is no similarity threshold, so "eligible" never passes for
 "ineligible", "hypertension" never passes for "hypotension", and "filed" never
 passes for "filled".
 
-A quote that appears in the source but sits inside a negated clause is not
+A quote that appears in the source but may sit inside a negated clause is not
 verified: "chest pain at rest" out of "No evidence of chest pain at rest" says
-the opposite of the source. A negation within the three tokens before the
-quote, in the same sentence, blocks it.
+the opposite of the source. Any negation earlier in the same clause blocks the
+quote, however far back it is, unless a contrast word ("but", "however") comes
+between them. A clause ends at a full stop, a question or exclamation mark, a
+semicolon, a line break before a list item, or a blank line. A colon does not
+end it, so "Not covered: dental implants" blocks "dental implants". This marks
+some ambiguous quotes unverified on purpose; a reviewer can still read them.
 
 The reason returned says which of these happened, for the reviewer.
 """
@@ -30,19 +41,34 @@ from __future__ import annotations
 
 import difflib
 import re
+import unicodedata
 from dataclasses import dataclass
 
 MIN_TOKENS = 2
 MIN_CHARS = 6
-NEGATION_LOOKBACK = 3
 
 NEGATIONS = frozenset(
     {
         "not", "no", "never", "without", "none", "nor", "non", "neither",
         "cannot", "deny", "denied", "denies", "exclude", "excluded", "excludes",
-        "except", "unless", "absent", "t", "isn", "doesn", "don", "won", "aren",
-        "wasn", "weren", "hasn", "haven", "didn", "shouldn", "wouldn", "couldn",
+        "except", "unless", "absent", "lack", "lacks", "lacked", "lacking",
+        "nothing", "nobody", "nowhere", "hardly", "barely", "scarcely",
+        "t", "isn", "doesn", "don", "won", "aren", "wasn", "weren", "hasn",
+        "haven", "didn", "shouldn", "wouldn", "couldn",
     }
+)
+
+# A contrast word between a negation and the quote ends the negation's reach:
+# "Not covered in network, but covered out of network" lets "covered out of
+# network" through.
+CONTRASTS = frozenset(
+    {"but", "however", "although", "though", "whereas", "yet", "instead", "rather"}
+)
+
+# Words that end with a full stop without ending the sentence.
+_ABBREVIATIONS = frozenset(
+    {"dr", "mr", "mrs", "ms", "st", "vs", "etc", "inc", "ltd", "jr", "sr", "approx",
+     "dept", "fig", "max", "min", "avg", "est", "mg", "ml", "oz", "lb", "lbs"}
 )
 
 # Regular British-to-American endings. Two words are equivalent only if both
@@ -91,19 +117,26 @@ _NO_SPELLING_RULES = frozenset(
      "shoes", "toe", "toes"}
 )
 
+_CURRENCY = "$€£¥₹"
+
 _TOKEN = re.compile(
-    r"""
-    (?P<op><=|>=|=<|=>|\+/-|<|>|=)
-    | (?P<num>[0-9][0-9,]*(?:\.[0-9]+)?%?)
+    rf"""
+    (?P<brk>\n[ \t]*(?:\n|[-*•][ \t]|[0-9]+[.)][ \t]))
+    | (?P<op><=|>=|=<|=>|\+/-|-/\+|!=|==|~=|<|>|=|~|\^)
+    | (?P<num>[-+]?[{_CURRENCY}]?[-+]?[0-9][0-9,]*(?:\.[0-9]+)?%?)
     | (?P<word>[a-z]+)
-    | (?P<stop>[.;:!?](?=\s|$))
+    | (?P<stop>[.!?;](?=\s|$))
+    | (?P<sym>[^\x00-\x7f])
     """,
     re.VERBOSE,
 )
 
+# Unicode forms of operators that have a plain spelling. Anything else in the
+# Unicode math or currency blocks is kept as its own token (see "sym").
 _UNICODE = {
-    "≤": "<=", "≥": ">=", "±": "+/-", "−": "-",
-    "–": "-", "—": " ", "‘": "'", "’": "'",
+    "≤": "<=", "≥": ">=", "⩽": "<=", "⩾": ">=", "≦": "<=", "≧": ">=",
+    "≠": "!=", "±": "+/-", "∓": "-/+", "−": "-", "–": "-", "—": " ",
+    "‘": "'", "’": "'", "＄": "$",
 }
 
 
@@ -112,45 +145,95 @@ class QuoteCheck:
     ok: bool
     reason: str  # exact | spelling_variant | empty | too_short | changes_number
     #              | changes_operator | changes_negation | cuts_off_negation
-    #              | changes_wording | not_found
+    #              | crosses_sentence | changes_wording | not_found
+
+
+@dataclass(frozen=True)
+class Tokens:
+    toks: list[str]
+    sentence: list[int]  # sentence number of each token
+    clause: list[int]  # clause number of each token (a negation's reach)
 
 
 def _prep(text: str) -> str:
-    text = text.lower()
+    text = unicodedata.normalize("NFKC", text).lower() if any(
+        ord(c) > 127 for c in text
+    ) else text.lower()
     for k, v in _UNICODE.items():
         text = text.replace(k, v)
-    return text
+    return text.replace("\r\n", "\n")
+
+
+def _number_token(text: str, m: re.Match[str]) -> str:
+    raw = m.group("num")
+    start, end = m.start(), m.end()
+    sign = ""
+    lead = raw[0] if raw[0] in "+-" else ""
+    body = raw[1:] if lead else raw
+    currency = ""
+    if body and body[0] in _CURRENCY:
+        currency, body = body[0], body[1:]
+    if body and body[0] in "+-":
+        # A sign after a currency symbol always belongs to the amount ("$-50").
+        sign, body = body[0], body[1:]
+    if lead:
+        # A sign in front belongs to the number when it stands alone ("-5",
+        # "(-5", "by +2"), not when it joins two things ("10-20", "covid-19").
+        before = text[start - 1] if start >= 1 else " "
+        if not (before.isalnum() or before in ")]"):
+            sign = sign or lead
+    digits = re.sub(r"(?<=[0-9]),(?=[0-9])", "", body).rstrip(",")
+    tok = f"{sign}{currency}{digits}"
+    if currency and start >= 1 and text[start - 1] == "(" and text[end : end + 1] == ")":
+        tok = f"({tok})"
+    return tok
+
+
+def tokenize_full(text: str) -> Tokens:
+    text = _prep(text)
+    toks: list[str] = []
+    sents: list[int] = []
+    clauses: list[int] = []
+    sentence = clause = 0
+    for m in _TOKEN.finditer(text):
+        kind = m.lastgroup
+        if kind == "brk":
+            sentence += 1
+            clause += 1
+            continue
+        if kind == "stop":
+            ch = m.group(kind)
+            if ch == "." and toks and (
+                (len(toks[-1]) == 1 and toks[-1].isalpha()) or toks[-1] in _ABBREVIATIONS
+            ):
+                continue
+            if ch != ";":
+                sentence += 1
+            clause += 1
+            continue
+        if kind == "sym":
+            ch = m.group(kind)
+            if not unicodedata.category(ch).startswith(("S",)):
+                continue
+            tok = ch
+        elif kind == "num":
+            tok = _number_token(text, m)
+        else:
+            tok = m.group(kind)
+        toks.append(tok)
+        sents.append(sentence)
+        clauses.append(clause)
+    return Tokens(toks, sents, clauses)
 
 
 def tokenize(text: str) -> tuple[list[str], list[int]]:
     """Tokens, and for each token the number of the sentence it is in."""
-    text = _prep(text)
-    toks: list[str] = []
-    sents: list[int] = []
-    sentence = 0
-    for m in _TOKEN.finditer(text):
-        kind = m.lastgroup
-        if kind == "stop":
-            sentence += 1
-            continue
-        tok = m.group(kind)
-        if kind == "num":
-            tok = re.sub(r"(?<=[0-9]),(?=[0-9])", "", tok).rstrip(",")
-            # A minus or plus sign belongs to the number when it stands alone in
-            # front of it ("-5", "(-5", "by +2"), not when it joins two things
-            # ("10-20", "covid-19") or ends a "+/-".
-            start = m.start()
-            if start > 0 and text[start - 1] in "-+" and text[max(0, start - 3) : start] != "+/-":
-                before = text[start - 2] if start >= 2 else " "
-                if not (before.isalnum() or before in ")]"):
-                    tok = text[start - 1] + tok
-        toks.append(tok)
-        sents.append(sentence)
-    return toks, sents
+    t = tokenize_full(text)
+    return t.toks, t.sentence
 
 
 def normalize(text: str) -> str:
-    return " ".join(tokenize(text)[0])
+    return " ".join(tokenize_full(text).toks)
 
 
 def _is_number(tok: str) -> bool:
@@ -180,39 +263,63 @@ def spelling_equivalent(a: str, b: str) -> bool:
     return canonical_spelling(a) == canonical_spelling(b)
 
 
-def _negated(start: int, ht: list[str], hs: list[int]) -> bool:
-    for j in range(max(0, start - NEGATION_LOOKBACK), start):
-        if hs[j] == hs[start] and ht[j] in NEGATIONS:
+def _negated(start: int, src: Tokens) -> bool:
+    """Is there a negation earlier in the clause, with no contrast word after it?"""
+    j = start - 1
+    while j >= 0 and src.clause[j] == src.clause[start]:
+        tok = src.toks[j]
+        if tok in CONTRASTS:
+            return False
+        if tok in NEGATIONS:
             return True
+        j -= 1
     return False
 
 
+def _same_breaks(i: int, quote: Tokens, src: Tokens) -> bool:
+    """Does the quote break sentences exactly where this source passage does?"""
+    for k in range(1, len(quote.toks)):
+        src_break = src.sentence[i + k] != src.sentence[i + k - 1]
+        quote_break = quote.sentence[k] != quote.sentence[k - 1]
+        if src_break != quote_break:
+            return False
+    return True
+
+
 def check_quote(quote: str, source: str) -> QuoteCheck:
-    qt, _ = tokenize(quote)
+    q = tokenize_full(quote)
+    qt = q.toks
     if not qt:
         return QuoteCheck(False, "empty")
     if len(qt) < MIN_TOKENS or len(" ".join(qt)) < MIN_CHARS:
         return QuoteCheck(False, "too_short")
-    ht, hs = tokenize(source)
+    src = tokenize_full(source)
+    ht = src.toks
     n = len(qt)
     windows = range(0, max(0, len(ht) - n + 1))
 
-    exact = [i for i in windows if ht[i : i + n] == qt]
-    if exact:
-        if any(not _negated(i, ht, hs) for i in exact):
-            return QuoteCheck(True, "exact")
-        return QuoteCheck(False, "cuts_off_negation")
-
-    variant_negated = False
-    for i in windows:
-        window = ht[i : i + n]
-        diffs = [(a, b) for a, b in zip(qt, window, strict=True) if a != b]
-        if diffs and all(spelling_equivalent(a, b) for a, b in diffs):
-            if not _negated(i, ht, hs):
-                return QuoteCheck(True, "spelling_variant")
-            variant_negated = True
-    if variant_negated:
-        return QuoteCheck(False, "cuts_off_negation")
+    failures: list[str] = []
+    for spelling_ok in (False, True):
+        for i in windows:
+            window = ht[i : i + n]
+            if not spelling_ok:
+                if window != qt:
+                    continue
+            else:
+                diffs = [(a, b) for a, b in zip(qt, window, strict=True) if a != b]
+                if not diffs or not all(spelling_equivalent(a, b) for a, b in diffs):
+                    continue
+            if not _same_breaks(i, q, src):
+                failures.append("crosses_sentence")
+            elif _negated(i, src):
+                failures.append("cuts_off_negation")
+            else:
+                return QuoteCheck(True, "spelling_variant" if spelling_ok else "exact")
+        if failures:
+            break
+    if failures:
+        reason = "cuts_off_negation" if "cuts_off_negation" in failures else failures[0]
+        return QuoteCheck(False, reason)
 
     return QuoteCheck(False, _diagnose(qt, ht))
 

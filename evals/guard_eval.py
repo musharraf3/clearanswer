@@ -140,6 +140,53 @@ def _cut_off_negation(q: str, s: str) -> str | None:
     return m.group(1) if m else None
 
 
+def _sign_amount(q: str) -> str | None:
+    """Turn a charge into a credit: "$50" becomes "-$50"."""
+    m = re.search(r"(?<![\w.,-])\$\d", q)
+    if not m:
+        return None
+    return q[: m.start()] + "-" + q[m.start() :]
+
+
+def _add_math_symbol(q: str) -> str | None:
+    """Make an exact figure approximate: "60" becomes "≈ 60"."""
+    m = re.search(r"(?<![\w.,<>=$-])\d+(?:\.\d+)?", q)
+    if not m:
+        return None
+    return q[: m.start()] + "≈ " + q[m.start() :]
+
+
+_CONTRASTS = {"but", "however", "although", "though", "whereas", "yet", "instead", "rather"}
+
+
+def _far_negation(q: str, s: str) -> str | None:
+    """A quote taken four to eight words after a negation in the same clause."""
+    for m in re.finditer(
+        r"\b(?:not|no|never|without)\b((?:,?\s+[A-Za-z][\w-]*){4,8}?),?\s+"
+        r"((?:[A-Za-z][\w-]*\s+){3}[A-Za-z][\w-]*)",
+        s,
+    ):
+        if "\n" in m.group(0) or set(m.group(1).lower().replace(",", " ").split()) & _CONTRASTS:
+            continue
+        return m.group(2)
+    return None
+
+
+def _join_sentences(q: str, s: str) -> str | None:
+    """The end of one sentence and the start of the next, with the break dropped."""
+    for m in re.finditer(
+        r"((?:[A-Za-z][\w-]*\s+){2}([A-Za-z][\w-]*))[.!?]\s+((?:[A-Za-z][\w-]*\s+){2}[A-Za-z][\w-]*)",
+        s,
+    ):
+        if len(m.group(2)) > 2:
+            return f"{m.group(1)} {m.group(3)}"
+    return None
+
+
+_far_negation.from_source = True  # type: ignore[attr-defined]
+_join_sentences.from_source = True  # type: ignore[attr-defined]
+
+
 def _q(fn):
     return lambda q, s: fn(q)
 
@@ -153,6 +200,10 @@ MUTATIONS = {
     "added comparison": _q(_add_operator),
     "un-/in- antonym": _q(_prefix_antonym),
     "cut off a negation": _cut_off_negation,
+    "signed amount": _q(_sign_amount),
+    "added math symbol": _q(_add_math_symbol),
+    "negation further back": _far_negation,
+    "joined two sentences": _join_sentences,
 }
 
 
@@ -171,7 +222,8 @@ def run(pairs: list[tuple[str, str]], title: str) -> str:
     reasons: dict[str, int] = {}
     for name, fn in MUTATIONS.items():
         tampered = [(m, s) for q, s in real if (m := fn(q, s)) and m != q]
-        tampered = [(m, s) for m, s in tampered if f" {m.lower()} " not in f" {s.lower()} "]
+        if not getattr(fn, "from_source", False):
+            tampered = [(m, s) for m, s in tampered if f" {m.lower()} " not in f" {s.lower()} "]
         if not tampered:
             continue
         old_ok = sum(old_guard(m, s) for m, s in tampered)
@@ -184,7 +236,9 @@ def run(pairs: list[tuple[str, str]], title: str) -> str:
         )
     lines += [
         "",
-        "Each tampered quote is a real quote with one edit that changes its meaning.",
+        "Each tampered quote is a real quote with one edit that changes its meaning,",
+        "or a passage lifted from the source in a way that changes it: from after a",
+        "negation, or across a sentence break with the break dropped.",
         "A tampered quote the guard accepts would be shown to a reader as verified.",
         "",
         "Reasons the strict check gave: "
