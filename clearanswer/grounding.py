@@ -1,37 +1,31 @@
 """Groundedness guard v2.
 
 Stricter than FirstPass v1: each citation names a specific chunk_id, and the
-quote must appear verbatim (normalized) in THAT chunk — not merely anywhere in
-the corpus. Pure Python, runs in every mode, flags failures for human review.
+quote must appear verbatim (ignoring case and punctuation) in THAT chunk — not
+merely anywhere in the corpus. A changed number, negation or word is never
+verified, however similar it looks (see strictquote.py). Pure Python, runs in every mode, flags failures for human review.
 """
 
 from __future__ import annotations
 
-import difflib
-import re
-
 from .corpus import Chunk
 from .models import DecodeResult, GroundednessReport
+from .strictquote import check_quote
 
-FUZZY = 0.85
+REASONS = {
+    "changes_number": "a number differs from the cited chunk",
+    "changes_negation": "a negation differs from the cited chunk",
+    "changes_wording": "the wording differs from the cited chunk",
+    "cuts_off_negation": "quote drops a negation that comes just before it",
+    "too_short": "quote too short to verify",
+    "empty": "empty quote",
+    "not_found": "quote not found in cited chunk",
+}
 
 
-def _norm(t: str) -> str:
-    return re.sub(r"[^a-z0-9 ]", " ", re.sub(r"\s+", " ", t.lower())).strip()
-
-
-def _in_chunk(quote: str, chunk_text: str) -> bool:
-    q, h = _norm(quote), _norm(chunk_text)
-    if not q:
-        return False
-    if q in h:
-        return True
-    hw, qw = h.split(), q.split()
-    win = len(qw)
-    for i in range(0, max(1, len(hw) - win + 1)):
-        if difflib.SequenceMatcher(None, q, " ".join(hw[i:i + win])).ratio() >= FUZZY:
-            return True
-    return False
+def _check(quote: str, chunk: Chunk) -> tuple[bool, str]:
+    c = check_quote(quote, f"{chunk.title}. {chunk.text}")
+    return c.ok, REASONS.get(c.reason, c.reason)
 
 
 def apply_guard(result: DecodeResult, index: dict[str, Chunk]) -> DecodeResult:
@@ -41,12 +35,11 @@ def apply_guard(result: DecodeResult, index: dict[str, Chunk]) -> DecodeResult:
         for cit in line.citations:
             total += 1
             chunk = index.get(cit.chunk_id)
-            verified = bool(chunk) and _in_chunk(cit.quote, f"{chunk.title}. {chunk.text}")
+            verified, reason = _check(cit.quote, chunk) if chunk else (False, "unknown chunk")
             cit.verified = verified
             if verified:
                 ok += 1
             else:
-                reason = "unknown chunk" if not chunk else "quote not found in cited chunk"
                 bad.append(f"[{line.line_id} → {cit.chunk_id}] ({reason}) “{cit.quote}”")
     result.groundedness = GroundednessReport(total_quotes=total, verified_quotes=ok, unverified=bad)
     if total and ok / total < 0.8 and not result.escalate:
