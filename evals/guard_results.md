@@ -20,7 +20,8 @@ Real quotes from the recorded model outputs in examples/outputs: 98.
 
 Each tampered quote is a real quote with one edit that changes its meaning,
 or a passage lifted from the source in a way that changes it: from after a
-negation, or across a sentence break with the break dropped.
+negation, across a sentence break with the break dropped, or around a
+range, fraction or date with its separator dropped.
 A tampered quote the guard accepts would be shown to a reader as verified.
 
 Reasons the strict check gave: changes_negation 142, changes_number 105, changes_wording 98, crosses_sentence 97, cuts_off_negation 20, changes_operator 17

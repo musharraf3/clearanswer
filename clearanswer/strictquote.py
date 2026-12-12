@@ -8,7 +8,12 @@ carries meaning:
   "$50", and "$-50" is the same as "-$50"),
 - a currency symbol ("$50" is not "50") and an amount in parentheses, which
   statements use for a credit ("($50)" is not "$50"),
-- a decimal point ("1.5" is not "15"),
+- a decimal point ("1.5" is not "15"), and a comma that is not a thousands
+  separator ("1,5" is not "15"),
+- the separator inside a range, fraction, ratio or time ("10-20" is not
+  "10 20", "1/2" is not "1 2" or "12", "120/80" and "10:30" stay whole), and
+  a spaced dash or slash between two numbers ("10 - 20"), and a slash
+  right after a number ("$5/month" is not "$5 month"),
 - a comparison operator ("<140" is not ">140", "<=" is not "<", "!=" is not
   "="), and any other math symbol, such as "≈" or "≪", which is kept as it is,
 - a percent sign,
@@ -16,7 +21,8 @@ carries meaning:
   must keep the break where the source has it, so two fragments cannot be
   joined into one claim.
 
-Thousands separators are dropped ("1,000" matches "1000").
+Thousands separators are dropped ("1,000" matches "1000"), en dashes count as
+hyphens ("10–20" matches "10-20"), and "½" is the same as "1/2".
 
 The one tolerance is a spelling variant, and only from explicit lists of
 equivalent forms: British and American spellings such as authorisation /
@@ -118,12 +124,16 @@ _NO_SPELLING_RULES = frozenset(
 )
 
 _CURRENCY = "$€£¥₹"
+_NUMBER = r"[0-9][0-9,]*(?:\.[0-9]+)?%?"
+_THOUSANDS = re.compile(r"[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?%?")
 
 _TOKEN = re.compile(
     rf"""
     (?P<brk>\n[ \t]*(?:\n|[-*•][ \t]|[0-9]+[.)][ \t]))
-    | (?P<op><=|>=|=<|=>|\+/-|-/\+|!=|==|~=|<|>|=|~|\^)
-    | (?P<num>[-+]?[{_CURRENCY}]?[-+]?[0-9][0-9,]*(?:\.[0-9]+)?%?)
+    | (?P<op><=|>=|=<|=>|\+/-|-/\+|!=|==|~=|<|>|=|~|\^
+           |(?<=[0-9][ \t])[-/](?=[ \t][-+{_CURRENCY}]?[0-9])
+           |(?<=[0-9%])/(?=[a-z]))
+    | (?P<num>[-+]?[{_CURRENCY}]?[-+]?{_NUMBER}(?:[-/:][{_CURRENCY}]?{_NUMBER})*)
     | (?P<word>[a-z]+)
     | (?P<stop>[.!?;](?=\s|$))
     | (?P<sym>[^\x00-\x7f])
@@ -136,7 +146,7 @@ _TOKEN = re.compile(
 _UNICODE = {
     "≤": "<=", "≥": ">=", "⩽": "<=", "⩾": ">=", "≦": "<=", "≧": ">=",
     "≠": "!=", "±": "+/-", "∓": "-/+", "−": "-", "–": "-", "—": " ",
-    "‘": "'", "’": "'", "＄": "$",
+    "‘": "'", "’": "'", "＄": "$", "⁄": "/", "∕": "/",
 }
 
 
@@ -182,7 +192,13 @@ def _number_token(text: str, m: re.Match[str]) -> str:
         before = text[start - 1] if start >= 1 else " "
         if not (before.isalnum() or before in ")]"):
             sign = sign or lead
-    digits = re.sub(r"(?<=[0-9]),(?=[0-9])", "", body).rstrip(",")
+    # Each number in a range or fraction keeps its separator. A comma inside a
+    # number is dropped only where it groups thousands ("1,000"); any other
+    # comma ("1,5") is kept, so it cannot silently become a different value.
+    parts = re.split(r"([-/:])", body.rstrip(","))
+    digits = "".join(
+        part.replace(",", "") if _THOUSANDS.fullmatch(part) else part for part in parts
+    )
     tok = f"{sign}{currency}{digits}"
     if currency and start >= 1 and text[start - 1] == "(" and text[end : end + 1] == ")":
         tok = f"({tok})"

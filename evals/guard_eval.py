@@ -183,8 +183,20 @@ def _join_sentences(q: str, s: str) -> str | None:
     return None
 
 
+def _split_range(q: str, s: str) -> str | None:
+    """Drop the separator in a range, fraction, ratio or time: "10-20" becomes "10 20"."""
+    pat = r"(?<![\w.,])(\$?\d+(?:[.,]\d+)?)\s?[-–/:]\s?(\$?\d+(?:[.,]\d+)?)(?![\w.,]?\d)"
+    if re.search(pat, q):
+        return re.sub(pat, r"\1 \2", q, count=1)
+    m = re.search(r"(?:[A-Za-z][\w-]*\s+){1,3}" + pat + r"(?:\s+[A-Za-z][\w-]*){0,3}", s)
+    if not m or "\n" in m.group(0):
+        return None
+    return re.sub(pat, r"\1 \2", m.group(0), count=1)
+
+
 _far_negation.from_source = True  # type: ignore[attr-defined]
 _join_sentences.from_source = True  # type: ignore[attr-defined]
+_split_range.from_source = True  # type: ignore[attr-defined]
 
 
 def _q(fn):
@@ -204,6 +216,7 @@ MUTATIONS = {
     "added math symbol": _q(_add_math_symbol),
     "negation further back": _far_negation,
     "joined two sentences": _join_sentences,
+    "dropped range or fraction separator": _split_range,
 }
 
 
@@ -238,7 +251,8 @@ def run(pairs: list[tuple[str, str]], title: str) -> str:
         "",
         "Each tampered quote is a real quote with one edit that changes its meaning,",
         "or a passage lifted from the source in a way that changes it: from after a",
-        "negation, or across a sentence break with the break dropped.",
+        "negation, across a sentence break with the break dropped, or around a",
+        "range, fraction or date with its separator dropped.",
         "A tampered quote the guard accepts would be shown to a reader as verified.",
         "",
         "Reasons the strict check gave: "

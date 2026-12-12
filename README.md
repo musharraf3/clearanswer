@@ -50,7 +50,9 @@ The full glass-box HTML report for the same claim (`python -m clearanswer report
 Every quote the model cites is now checked token for token against its source.
 Case, spacing and punctuation are ignored, except where they carry meaning: the
 sign on a number or an amount (`-$50` is not `$50`), a currency symbol, an
-amount in parentheses, a decimal point, a percent sign, comparison operators
+amount in parentheses, a decimal point, a decimal comma, the separator inside
+a range, fraction, ratio or time (`10-20`, `1/2`, `120/80` and `10:30` never
+pass as `10 20` or `12`), a percent sign, comparison operators
 such as `<`, `>=` and `!=`, any other math symbol such as `≈`, and sentence
 breaks, so two fragments of the source cannot be joined into one claim. The
 only other tolerance is an explicit list of British and American spellings
@@ -69,8 +71,8 @@ an added comparison, an added or dropped "not", a swapped key word, an un- or
 in- prefix, a credit sign on an amount, an added math symbol, or a quote cut off
 just after a "not") and counts what each guard would still show as verified. It
 also lifts passages from the sources that a careless model could cite: from
-four to eight words after a negation, and across a sentence break with the
-break dropped. No API key needed; results are in
+four to eight words after a negation, across a sentence break with the break
+dropped, and around a range, fraction or date with its separator dropped. No API key needed; results are in
 [`evals/guard_results.md`](evals/guard_results.md).
 
 | | Old guard | Strict check |

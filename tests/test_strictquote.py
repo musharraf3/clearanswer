@@ -228,3 +228,49 @@ class SecondReviewRegressionTests(TestCase):
         ]:
             with self.subTest(quote=quote):
                 self.assertTrue(check_quote(quote, src).ok)
+
+
+class NumericFormatRegressionTests(TestCase):
+    """Separators inside ranges, fractions, ratios, times and decimal commas."""
+
+    def assertFails(self, quote, source):
+        c = check_quote(quote, source)
+        self.assertFalse(c.ok, f"{quote!r} passed as {c.reason}")
+
+    def test_dropped_or_changed_separator_fails(self):
+        for quote, src in [
+            ("take 1 2 tablet daily", "Take 1/2 tablet daily."),
+            ("take 12 tablet daily", "Take 1/2 tablet daily."),
+            ("take 12 tablet daily", "Take ½ tablet daily."),
+            ("dose of 10 20 mg", "A dose of 10-20 mg."),
+            ("dose of 1020 mg", "A dose of 10-20 mg."),
+            ("dose of 10 20 mg", "A dose of 10 - 20 mg."),
+            ("dose of 10/20 mg", "A dose of 10-20 mg."),
+            ("blood pressure 120 80", "Blood pressure 120/80."),
+            ("blood pressure 12080", "Blood pressure 120/80."),
+            ("ratio of 5 1", "A ratio of 5:1."),
+            ("dose of 15 mg", "A dose of 1,5 mg."),
+            ("dose of 1.5 mg", "A dose of 1,5 mg."),
+            ("starts at 10 30", "Starts at 10:30."),
+            ("starts at 1030", "Starts at 10:30."),
+            ("copay of $10 $20", "A copay of $10-$20."),
+            ("copay of $1020", "A copay of $10-$20."),
+            ("payment of $5 month", "A payment of $5/month."),
+        ]:
+            with self.subTest(quote=quote, source=src):
+                self.assertFails(quote, src)
+
+    def test_same_value_in_another_form_passes(self):
+        for quote, src in [
+            ("take 1/2 tablet daily", "Take ½ tablet daily."),
+            ("take 1/2 tablet daily", "Take 1⁄2 tablet daily."),
+            ("dose of 10-20 mg", "A dose of 10–20 mg."),
+            ("dose of 10-20 mg", "A dose of 10-20 mg."),
+            ("blood pressure 120/80", "Blood pressure 120/80."),
+            ("starts at 10:30", "Starts at 10:30."),
+            ("limit of $1000 per year", "A limit of $1,000 per year."),
+            ("limit of $1,000,000 per year", "A limit of $1000000 per year."),
+            ("copay of $10-$20", "A copay of $10–$20."),
+        ]:
+            with self.subTest(quote=quote, source=src):
+                self.assertTrue(check_quote(quote, src).ok, quote)
