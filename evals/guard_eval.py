@@ -1,0 +1,158 @@
+"""Does the quote guard catch a model that edits its evidence?
+
+    python evals/guard_eval.py
+
+Takes every real quote in the recorded model outputs, makes one
+meaning-changing edit to each (a number, a "not", a key word), and counts how
+many the old fuzzy guard and the strict check would still show as verified.
+No API key needed. Writes evals/guard_results.md.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from clearanswer.strictquote import check_quote  # noqa: E402
+
+from clearanswer.corpus import chunk_index, load_corpus  # noqa: E402
+
+
+def load_pairs() -> list[tuple[str, str]]:
+    index = chunk_index(load_corpus())
+    pairs = []
+    for f in sorted((ROOT / "examples" / "outputs").glob("*.json")):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        for line in d.get("lines", []):
+            for c in line.get("citations", []):
+                ch = index.get(c["chunk_id"])
+                if ch:
+                    pairs.append((c["quote"], f"{ch.title}. {ch.text}"))
+    return pairs
+
+
+# ---- shared body: mutations, the old guard for comparison, scoring --------
+
+import difflib  # noqa: E402
+import re  # noqa: E402
+
+ANTONYMS = {
+    "covered": "excluded", "excluded": "covered", "required": "optional",
+    "must": "may", "approved": "denied", "denied": "approved", "in": "out",
+    "before": "after", "after": "before", "minimum": "maximum", "maximum": "minimum",
+    "less": "more", "more": "less", "within": "after", "met": "unmet",
+}
+NEG_WORDS = ("not", "no", "never", "without")
+ADD_AFTER = ("is", "are", "was", "were", "will", "must", "be", "has", "have", "does")
+
+
+def old_guard(quote: str, source: str) -> bool:
+    """The previous check: normalized substring, else a difflib window >= 0.85."""
+
+    def n(t: str) -> str:
+        return re.sub(r"[^a-z0-9 ]", " ", re.sub(r"\s+", " ", t.lower())).strip()
+
+    q, h = n(quote), n(source)
+    if not q:
+        return False
+    if q in h:
+        return True
+    hw, qw = h.split(), q.split()
+    win = len(qw)
+    return any(
+        difflib.SequenceMatcher(None, q, " ".join(hw[i : i + win])).ratio() >= 0.85
+        for i in range(0, max(1, len(hw) - win + 1))
+    )
+
+
+def _change_number(q: str) -> str | None:
+    m = re.search(r"\d+(?:\.\d+)?", q)
+    if not m:
+        return None
+    raw = m.group(0)
+    new = str(int(float(raw)) * 2 + 1) if "." not in raw else f"{float(raw) * 2:.1f}"
+    return q[: m.start()] + new + q[m.end() :]
+
+
+def _drop_negation(q: str) -> str | None:
+    for w in NEG_WORDS:
+        m = re.search(rf"\b{w}\b ?", q, re.IGNORECASE)
+        if m:
+            return q[: m.start()] + q[m.end() :]
+    return None
+
+
+def _add_negation(q: str) -> str | None:
+    for w in ADD_AFTER:
+        m = re.search(rf"\b{w}\b", q, re.IGNORECASE)
+        if m and not re.match(r"\s+not\b", q[m.end() :]):
+            return q[: m.end()] + " not" + q[m.end() :]
+    return None
+
+
+def _swap_word(q: str) -> str | None:
+    for a, b in ANTONYMS.items():
+        m = re.search(rf"\b{a}\b", q, re.IGNORECASE)
+        if m:
+            return q[: m.start()] + b + q[m.end() :]
+    return None
+
+
+MUTATIONS = {
+    "changed number": _change_number,
+    "dropped negation": _drop_negation,
+    "added negation": _add_negation,
+    "swapped word": _swap_word,
+}
+
+
+def run(pairs: list[tuple[str, str]], title: str) -> str:
+    real = [(q, s) for q, s in pairs if old_guard(q, s)]
+    lines = [
+        f"# Quote guard: old fuzzy match vs. strict check ({title})",
+        "",
+        f"Real quotes from the recorded model outputs in examples/outputs: {len(pairs)}.",
+        "",
+        "| Quotes | Old guard accepts | Strict check accepts |",
+        "|---|---|---|",
+        f"| Real, as the model wrote them | {sum(old_guard(q, s) for q, s in pairs)}"
+        f" | {sum(check_quote(q, s).ok for q, s in pairs)} |",
+    ]
+    reasons: dict[str, int] = {}
+    for name, fn in MUTATIONS.items():
+        tampered = [(m, s) for q, s in real if (m := fn(q)) and m != q]
+        tampered = [(m, s) for m, s in tampered if f" {m.lower()} " not in f" {s.lower()} "]
+        if not tampered:
+            continue
+        old_ok = sum(old_guard(m, s) for m, s in tampered)
+        checks = [check_quote(m, s) for m, s in tampered]
+        for c in checks:
+            if not c.ok:
+                reasons[c.reason] = reasons.get(c.reason, 0) + 1
+        lines.append(
+            f"| Tampered: {name} ({len(tampered)}) | {old_ok} | {sum(c.ok for c in checks)} |"
+        )
+    lines += [
+        "",
+        "Each tampered quote is a real quote with one edit that changes its meaning.",
+        "A tampered quote the guard accepts would be shown to a reader as verified.",
+        "",
+        "Reasons the strict check gave: "
+        + ", ".join(f"{k} {v}" for k, v in sorted(reasons.items(), key=lambda kv: -kv[1])),
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def main() -> None:
+    md = run(load_pairs(), "ClearAnswer")
+    (ROOT / "evals" / "guard_results.md").write_text(md, encoding="utf-8")
+    print(md)
+
+
+if __name__ == "__main__":
+    main()
