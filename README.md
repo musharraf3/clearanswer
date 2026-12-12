@@ -51,6 +51,47 @@ The full glass-box HTML report for the same claim (`python -m clearanswer report
 
 ![ClearAnswer glass-box report: code-computed math check flags a $150 discrepancy, every citation verified verbatim, human hand-off recommended](docs/report_eob_06.png)
 
+## The quote guard, tested against edited evidence
+
+Every quote the model cites is now checked token for token against its source.
+Case, spacing and punctuation are ignored, except where they carry meaning: the
+sign on a number or an amount (`-$50` is not `$50`), a currency symbol, an
+amount in parentheses, a decimal point, a decimal comma, the separator inside
+a range, fraction, ratio or time (`10-20`, `1/2`, `120/80` and `10:30` never
+pass as `10 20` or `12`), a percent sign, comparison operators
+such as `<`, `>=` and `!=`, any other math symbol such as `≈`, and sentence
+breaks, so two fragments of the source cannot be joined into one claim. Leading
+decimals and spaced percentages retain their value (`.5` is `0.5`, not `5`),
+and a quote cannot crop a numeric comparison or rate qualifier at its edge. The
+only other tolerance is an explicit list of British and American spellings
+(authorisation / authorization), with no similarity threshold, so "eligible"
+never passes for "ineligible". A quote is not verified when a negation comes
+anywhere earlier in its clause with no "but" or "however" in between ("cover
+dental implants" out of "The plan does not, under the terms of this policy,
+cover dental implants"). That marks some ambiguous quotes unverified on
+purpose; a reviewer still sees them. The earlier guard accepted any passage
+that was at least 85% similar, which is how "within 30 days" can pass for
+"within 14 days" and "is covered" for "is not covered".
+
+`python evals/guard_eval.py` takes the 98 real quotes in the recorded
+model outputs, makes one meaning-changing edit to each (a changed number, a flipped sign,
+an added comparison, an added or dropped "not", a swapped key word, an un- or
+in- prefix, a credit sign on an amount, an added math symbol, or a quote cut off
+just after a "not") and counts what each guard would still show as verified. It
+also lifts passages from the sources that a careless model could cite: from
+four to eight words after a negation, across a sentence break with the break
+dropped, and around a range, fraction or date with its separator dropped. No API key needed; results are in
+[`evals/guard_results.md`](evals/guard_results.md).
+
+| | Old guard | Strict check |
+|---|---|---|
+| Real quotes verified | 98 of 98 | 98 of 98 |
+| Edited or lifted quotes shown as verified | 441 of 479 | 0 of 479 |
+
+When a quote fails, the reviewer sees why: a number differs, a comparison
+differs, a negation differs, the wording differs, the quote joins two sentences,
+or it sits inside a negated clause.
+
 ## Quickstart
 
 ```bash
