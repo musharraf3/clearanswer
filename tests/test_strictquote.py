@@ -54,3 +54,85 @@ class StrictQuoteTests(TestCase):
         c = check_quote("documented cor pulmonale", "No documented cor pulmonale on exam.")
         self.assertFalse(c.ok)
         self.assertEqual(c.reason, "cuts_off_negation")
+
+
+class MeaningChangeRegressionTests(TestCase):
+    """Quotes that look close to the source but change what it says."""
+
+    def assert_rejected(self, quote, source, reason):
+        c = check_quote(quote, source)
+        self.assertFalse(c.ok, f"{quote!r} was verified against {source!r}")
+        self.assertEqual(c.reason, reason)
+
+    def test_word_that_flips_meaning_is_not_a_spelling_variant(self):
+        for src, quote in [
+            ("The member is ineligible for coverage.", "member is eligible for coverage"),
+            ("Patient has hypotension and edema.", "patient has hypertension and edema"),
+            ("The claim is incomplete as submitted.", "the claim is complete as submitted"),
+            ("Symptoms increased after the dose.", "symptoms decreased after the dose"),
+            ("The claim was filed on time.", "the claim was filled on time"),
+            ("The service is uncovered under this plan.", "the service is covered under this plan"),
+        ]:
+            with self.subTest(quote=quote):
+                self.assert_rejected(quote, src, "changes_wording")
+
+    def test_sign_on_a_number_is_kept(self):
+        self.assert_rejected("dose changed by 5 mg daily", "Dose changed by -5 mg daily.", "changes_number")
+        self.assert_rejected("dose changed by -5 mg daily", "Dose changed by 5 mg daily.", "changes_number")
+        self.assert_rejected("weight change of 2.5 kg noted", "Weight change of -2.5 kg noted.", "changes_number")
+
+    def test_decimal_point_is_kept(self):
+        self.assert_rejected("BMI is 15 times the reference", "BMI is 1.5 times the reference.", "changes_number")
+
+    def test_comparison_operator_is_kept(self):
+        for src, quote in [
+            ("Systolic pressure <140 on two visits.", "systolic pressure >140 on two visits"),
+            ("A1c >= 9.0 percent recorded.", "A1c <= 9.0 percent recorded"),
+            ("A1c >= 9.0 percent recorded.", "A1c > 9.0 percent recorded"),
+            ("A1c ≥ 9.0 percent recorded.", "A1c 9.0 percent recorded"),
+        ]:
+            with self.subTest(quote=quote):
+                self.assert_rejected(quote, src, "changes_operator")
+
+    def test_quote_inside_a_negated_clause_fails(self):
+        for src, quote in [
+            ("No evidence of chest pain at rest today.", "chest pain at rest"),
+            ("Patient denies any history of chest pain at rest.", "history of chest pain at rest"),
+            ("Prior authorization is not required for an MRI.", "required for an MRI"),
+            ("The member is not currently enrolled in hospice.", "currently enrolled in hospice"),
+        ]:
+            with self.subTest(quote=quote):
+                self.assert_rejected(quote, src, "cuts_off_negation")
+
+    def test_spelling_variant_inside_a_negated_clause_fails(self):
+        self.assert_rejected(
+            "authorisation required for an MRI", "No authorization required for an MRI.", "cuts_off_negation"
+        )
+
+
+class MeaningKeptTests(TestCase):
+    """Quotes that differ only in ways that do not change meaning still pass."""
+
+    def test_explicit_spelling_variants_pass(self):
+        for src, quote in [
+            ("Prior authorisation is required for this service.", "prior authorization is required for this service"),
+            ("Haemoglobin was 9.2 g/dL at the centre.", "hemoglobin was 9.2 g/dL at the center"),
+            ("The visit was cancelled by the clinic.", "the visit was canceled by the clinic"),
+            ("Paediatric oedema was noted on exam.", "pediatric edema was noted on exam"),
+            ("Her behaviour was reviewed in the programme.", "her behavior was reviewed in the program"),
+        ]:
+            with self.subTest(quote=quote):
+                self.assertTrue(check_quote(quote, src).ok)
+
+    def test_formatting_that_keeps_the_value_passes(self):
+        for src, quote in [
+            ("Total billed was $1,250.00 for the visit.", "billed was $1250.00 for the visit"),
+            ("Range 10-20 mg per day was used.", "10-20 mg per day"),
+            ("A1c ≥ 9.0 percent recorded.", "A1c >= 9.0 percent recorded"),
+            ("Dose of +/-5 mg was allowed.", "+/-5 mg was allowed"),
+        ]:
+            with self.subTest(quote=quote):
+                self.assertTrue(check_quote(quote, src).ok)
+
+    def test_negation_in_an_earlier_sentence_does_not_block(self):
+        self.assertTrue(check_quote("chest pain at rest", "No fever. Patient reports chest pain at rest.").ok)

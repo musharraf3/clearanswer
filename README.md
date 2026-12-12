@@ -47,25 +47,32 @@ The full glass-box HTML report for the same claim (`python -m clearanswer report
 
 ## The quote guard, tested against edited evidence
 
-Every quote the model cites is now checked word for word against its source,
-ignoring only case, punctuation and spelling variants of a word. The earlier
-guard also accepted any passage that was at least 85% similar, which is how
-"within 30 days" can pass for "within 14 days" and "is covered" for "is not
-covered".
+Every quote the model cites is now checked token for token against its source.
+Case, spacing and punctuation are ignored, except punctuation that carries
+meaning: a minus sign, a decimal point, a percent sign and comparison operators
+such as `<` and `>=`. The only other tolerance is an explicit list of British and
+American spellings (authorisation / authorization), with no similarity
+threshold, so "eligible" never passes for "ineligible". A quote that sits inside
+a negated clause ("chest pain at rest" out of "No evidence of chest pain at
+rest") is not verified either. The earlier guard accepted any passage that was
+at least 85% similar, which is how "within 30 days" can pass for "within 14
+days" and "is covered" for "is not covered".
 
 `python evals/guard_eval.py` takes the 98 real quotes in the recorded
-model outputs, makes one meaning-changing edit to each (a number, an added or
-dropped "not", a swapped key word) and counts what each guard would still show
+model outputs, makes one meaning-changing edit to each (a changed number, a flipped sign,
+an added comparison, an added or dropped "not", a swapped key word, an un- or
+in- prefix, or a quote cut off just after a "not") and counts what each guard would still show
 as verified. No API key needed; results are in
 [`evals/guard_results.md`](evals/guard_results.md).
 
 | | Old guard | Strict check |
 |---|---|---|
 | Real quotes verified | 98 of 98 | 98 of 98 |
-| Edited quotes shown as verified | 265 of 283 | 0 of 283 |
+| Edited quotes shown as verified | 332 of 362 | 0 of 362 |
 
-When a quote fails, the reviewer sees why: a number differs, a negation
-differs, the wording differs, or the quote cuts off a "no" just before it.
+When a quote fails, the reviewer sees why: a number differs, a comparison
+differs, a negation differs, the wording differs, or the quote sits inside a
+negated clause.
 
 ## Quickstart
 

@@ -102,11 +102,57 @@ def _swap_word(q: str) -> str | None:
     return None
 
 
+PREFIX_ANTONYMS = {
+    "eligible": "ineligible", "complete": "incomplete", "covered": "uncovered",
+    "able": "unable", "likely": "unlikely", "appropriate": "inappropriate",
+    "necessary": "unnecessary", "adequate": "inadequate", "paid": "unpaid",
+    "related": "unrelated", "known": "unknown", "accurate": "inaccurate",
+    "correct": "incorrect", "valid": "invalid", "insured": "uninsured",
+    "allowed": "disallowed", "approved": "disapproved", "consistent": "inconsistent",
+}
+
+
+def _flip_sign(q: str) -> str | None:
+    m = re.search(r"(?<![\w.,-])\d+(?:\.\d+)?", q)
+    if not m:
+        return None
+    return q[: m.start()] + "-" + q[m.start() :]
+
+
+def _add_operator(q: str) -> str | None:
+    m = re.search(r"(?<![\w.,<>=-])\d+(?:\.\d+)?", q)
+    if not m:
+        return None
+    return q[: m.start()] + "<" + q[m.start() :]
+
+
+def _prefix_antonym(q: str) -> str | None:
+    for a, b in PREFIX_ANTONYMS.items():
+        m = re.search(rf"\b{a}\b", q, re.IGNORECASE)
+        if m:
+            return q[: m.start()] + b + q[m.end() :]
+    return None
+
+
+def _cut_off_negation(q: str, s: str) -> str | None:
+    """A quote taken from just after a negation in the source, dropping it."""
+    m = re.search(r"\b(?:not|no|never|without)\s+((?:[A-Za-z][\w-]*\s+){3}[A-Za-z][\w-]*)", s)
+    return m.group(1) if m else None
+
+
+def _q(fn):
+    return lambda q, s: fn(q)
+
+
 MUTATIONS = {
-    "changed number": _change_number,
-    "dropped negation": _drop_negation,
-    "added negation": _add_negation,
-    "swapped word": _swap_word,
+    "changed number": _q(_change_number),
+    "dropped negation": _q(_drop_negation),
+    "added negation": _q(_add_negation),
+    "swapped word": _q(_swap_word),
+    "flipped sign": _q(_flip_sign),
+    "added comparison": _q(_add_operator),
+    "un-/in- antonym": _q(_prefix_antonym),
+    "cut off a negation": _cut_off_negation,
 }
 
 
@@ -124,7 +170,7 @@ def run(pairs: list[tuple[str, str]], title: str) -> str:
     ]
     reasons: dict[str, int] = {}
     for name, fn in MUTATIONS.items():
-        tampered = [(m, s) for q, s in real if (m := fn(q)) and m != q]
+        tampered = [(m, s) for q, s in real if (m := fn(q, s)) and m != q]
         tampered = [(m, s) for m, s in tampered if f" {m.lower()} " not in f" {s.lower()} "]
         if not tampered:
             continue
