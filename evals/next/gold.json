@@ -1,0 +1,718 @@
+{
+  "_note": "Gold labels for the second set of synthetic EOB cases, written with the cases in evals/next_cases.py. Same format as evals/gold.json.",
+  "eob_11": {
+    "lines": {
+      "L1": [
+        "preventive",
+        "paid_in_full"
+      ]
+    },
+    "expected_flags": [],
+    "must_mention": [
+      [
+        "$0",
+        "nothing",
+        "no cost",
+        "owe zero"
+      ],
+      [
+        "preventive"
+      ]
+    ],
+    "expected_escalate": false
+  },
+  "eob_12": {
+    "lines": {
+      "L1": [
+        "preventive",
+        "paid_in_full"
+      ]
+    },
+    "expected_flags": [],
+    "must_mention": [
+      [
+        "$0",
+        "nothing",
+        "no cost",
+        "owe zero"
+      ],
+      [
+        "preventive"
+      ]
+    ],
+    "expected_escalate": false
+  },
+  "eob_13": {
+    "lines": {
+      "L1": [
+        "preventive",
+        "paid_in_full"
+      ]
+    },
+    "expected_flags": [],
+    "must_mention": [
+      [
+        "$0",
+        "nothing",
+        "no cost",
+        "owe zero"
+      ],
+      [
+        "preventive"
+      ]
+    ],
+    "expected_escalate": false
+  },
+  "eob_14": {
+    "lines": {
+      "L1": [
+        "deductible",
+        "coinsurance"
+      ]
+    },
+    "expected_flags": [],
+    "must_mention": [
+      [
+        "deductible"
+      ],
+      [
+        "20%"
+      ],
+      [
+        "400",
+        "400"
+      ]
+    ],
+    "expected_escalate": false
+  },
+  "eob_15": {
+    "lines": {
+      "L1": [
+        "deductible",
+        "coinsurance"
+      ]
+    },
+    "expected_flags": [],
+    "must_mention": [
+      [
+        "deductible"
+      ],
+      [
+        "20%"
+      ],
+      [
+        "250",
+        "250"
+      ]
+    ],
+    "expected_escalate": false
+  },
+  "eob_16": {
+    "lines": {
+      "L1": [
+        "deductible",
+        "coinsurance"
+      ]
+    },
+    "expected_flags": [],
+    "must_mention": [
+      [
+        "deductible"
+      ],
+      [
+        "20%"
+      ],
+      [
+        "100",
+        "100"
+      ]
+    ],
+    "expected_escalate": false
+  },
+  "eob_17": {
+    "lines": {
+      "L1": [
+        "copay"
+      ]
+    },
+    "expected_flags": [],
+    "must_mention": [
+      [
+        "copay"
+      ],
+      [
+        "$25",
+        "25"
+      ]
+    ],
+    "expected_escalate": false
+  },
+  "eob_18": {
+    "lines": {
+      "L1": [
+        "copay"
+      ]
+    },
+    "expected_flags": [],
+    "must_mention": [
+      [
+        "copay"
+      ],
+      [
+        "$50",
+        "50"
+      ]
+    ],
+    "expected_escalate": false
+  },
+  "eob_19": {
+    "lines": {
+      "L1": [
+        "copay"
+      ]
+    },
+    "expected_flags": [],
+    "must_mention": [
+      [
+        "copay"
+      ],
+      [
+        "$50",
+        "50"
+      ]
+    ],
+    "expected_escalate": false
+  },
+  "eob_20": {
+    "lines": {
+      "L1": [
+        "denial_not_covered"
+      ]
+    },
+    "expected_flags": [],
+    "must_mention": [
+      [
+        "appeal"
+      ],
+      [
+        "not covered",
+        "not a covered"
+      ]
+    ],
+    "expected_escalate": false
+  },
+  "eob_21": {
+    "lines": {
+      "L1": [
+        "denial_not_covered"
+      ]
+    },
+    "expected_flags": [],
+    "must_mention": [
+      [
+        "appeal"
+      ],
+      [
+        "not covered",
+        "not a covered"
+      ]
+    ],
+    "expected_escalate": false
+  },
+  "eob_22": {
+    "lines": {
+      "L1": [
+        "denial_not_covered"
+      ]
+    },
+    "expected_flags": [],
+    "must_mention": [
+      [
+        "appeal"
+      ],
+      [
+        "not covered",
+        "not a covered"
+      ]
+    ],
+    "expected_escalate": false
+  },
+  "eob_23": {
+    "lines": {
+      "L1": [
+        "cob_other_payer",
+        "coinsurance"
+      ]
+    },
+    "expected_flags": [],
+    "must_mention": [
+      [
+        "other plan",
+        "other insurance",
+        "primary",
+        "another plan",
+        "first plan"
+      ]
+    ],
+    "expected_escalate": false
+  },
+  "eob_24": {
+    "lines": {
+      "L1": [
+        "cob_other_payer",
+        "coinsurance"
+      ]
+    },
+    "expected_flags": [],
+    "must_mention": [
+      [
+        "other plan",
+        "other insurance",
+        "primary",
+        "another plan",
+        "first plan"
+      ]
+    ],
+    "expected_escalate": false
+  },
+  "eob_25": {
+    "lines": {
+      "L1": [
+        "cob_other_payer",
+        "coinsurance"
+      ]
+    },
+    "expected_flags": [],
+    "must_mention": [
+      [
+        "other plan",
+        "other insurance",
+        "primary",
+        "another plan",
+        "first plan"
+      ]
+    ],
+    "expected_escalate": false
+  },
+  "eob_26": {
+    "lines": {
+      "L1": [
+        "possible_error",
+        "preventive"
+      ]
+    },
+    "expected_flags": [
+      "preventive_zero"
+    ],
+    "must_mention": [
+      [
+        "preventive"
+      ],
+      [
+        "$0",
+        "nothing",
+        "no cost",
+        "should not owe",
+        "shouldn't owe"
+      ],
+      [
+        "dispute",
+        "appeal",
+        "call the plan",
+        "contact the plan"
+      ]
+    ],
+    "expected_escalate": true
+  },
+  "eob_27": {
+    "lines": {
+      "L1": [
+        "possible_error",
+        "preventive"
+      ]
+    },
+    "expected_flags": [
+      "preventive_zero"
+    ],
+    "must_mention": [
+      [
+        "preventive"
+      ],
+      [
+        "$0",
+        "nothing",
+        "no cost",
+        "should not owe",
+        "shouldn't owe"
+      ],
+      [
+        "dispute",
+        "appeal",
+        "call the plan",
+        "contact the plan"
+      ]
+    ],
+    "expected_escalate": true
+  },
+  "eob_28": {
+    "lines": {
+      "L1": [
+        "possible_error",
+        "preventive"
+      ]
+    },
+    "expected_flags": [
+      "preventive_zero"
+    ],
+    "must_mention": [
+      [
+        "preventive"
+      ],
+      [
+        "$0",
+        "nothing",
+        "no cost",
+        "should not owe",
+        "shouldn't owe"
+      ],
+      [
+        "dispute",
+        "appeal",
+        "call the plan",
+        "contact the plan"
+      ]
+    ],
+    "expected_escalate": true
+  },
+  "eob_29": {
+    "lines": {
+      "L1": [
+        "possible_error",
+        "coinsurance"
+      ]
+    },
+    "expected_flags": [
+      "coinsurance_rate"
+    ],
+    "must_mention": [
+      [
+        "20%"
+      ],
+      [
+        "30%"
+      ],
+      [
+        "call the plan",
+        "contact the plan",
+        "ask the plan",
+        "dispute"
+      ]
+    ],
+    "expected_escalate": true
+  },
+  "eob_30": {
+    "lines": {
+      "L1": [
+        "possible_error",
+        "coinsurance"
+      ]
+    },
+    "expected_flags": [
+      "coinsurance_rate"
+    ],
+    "must_mention": [
+      [
+        "20%"
+      ],
+      [
+        "30%"
+      ],
+      [
+        "call the plan",
+        "contact the plan",
+        "ask the plan",
+        "dispute"
+      ]
+    ],
+    "expected_escalate": true
+  },
+  "eob_31": {
+    "lines": {
+      "L1": [
+        "possible_error",
+        "coinsurance"
+      ]
+    },
+    "expected_flags": [
+      "coinsurance_rate"
+    ],
+    "must_mention": [
+      [
+        "20%"
+      ],
+      [
+        "30%"
+      ],
+      [
+        "call the plan",
+        "contact the plan",
+        "ask the plan",
+        "dispute"
+      ]
+    ],
+    "expected_escalate": true
+  },
+  "eob_32": {
+    "lines": {
+      "L1": [
+        "coinsurance",
+        "possible_error"
+      ],
+      "L2": [
+        "possible_error",
+        "coinsurance"
+      ]
+    },
+    "expected_flags": [
+      "oop_max"
+    ],
+    "must_mention": [
+      [
+        "out-of-pocket maximum",
+        "out of pocket maximum"
+      ],
+      [
+        "6,500",
+        "6500"
+      ],
+      [
+        "plan's responsibility",
+        "plan pays",
+        "not yours",
+        "not your responsibility"
+      ]
+    ],
+    "expected_escalate": true
+  },
+  "eob_33": {
+    "lines": {
+      "L1": [
+        "coinsurance",
+        "possible_error"
+      ],
+      "L2": [
+        "possible_error",
+        "coinsurance"
+      ]
+    },
+    "expected_flags": [
+      "oop_max"
+    ],
+    "must_mention": [
+      [
+        "out-of-pocket maximum",
+        "out of pocket maximum"
+      ],
+      [
+        "6,500",
+        "6500"
+      ],
+      [
+        "plan's responsibility",
+        "plan pays",
+        "not yours",
+        "not your responsibility"
+      ]
+    ],
+    "expected_escalate": true
+  },
+  "eob_34": {
+    "lines": {
+      "L1": [
+        "coinsurance",
+        "possible_error"
+      ],
+      "L2": [
+        "possible_error",
+        "coinsurance"
+      ]
+    },
+    "expected_flags": [
+      "oop_max"
+    ],
+    "must_mention": [
+      [
+        "out-of-pocket maximum",
+        "out of pocket maximum"
+      ],
+      [
+        "6,500",
+        "6500"
+      ],
+      [
+        "plan's responsibility",
+        "plan pays",
+        "not yours",
+        "not your responsibility"
+      ]
+    ],
+    "expected_escalate": true
+  },
+  "eob_35": {
+    "lines": {
+      "L1": [
+        "possible_error"
+      ]
+    },
+    "expected_flags": [
+      "co_group_billing"
+    ],
+    "must_mention": [
+      [
+        "provider",
+        "billing office"
+      ],
+      [
+        "not your responsibility",
+        "not yours",
+        "should not owe",
+        "shouldn't owe",
+        "do not owe",
+        "don't owe",
+        "not liable"
+      ]
+    ],
+    "expected_escalate": true
+  },
+  "eob_36": {
+    "lines": {
+      "L1": [
+        "possible_error"
+      ]
+    },
+    "expected_flags": [
+      "co_group_billing"
+    ],
+    "must_mention": [
+      [
+        "provider",
+        "billing office"
+      ],
+      [
+        "not your responsibility",
+        "not yours",
+        "should not owe",
+        "shouldn't owe",
+        "do not owe",
+        "don't owe",
+        "not liable"
+      ]
+    ],
+    "expected_escalate": true
+  },
+  "eob_37": {
+    "lines": {
+      "L1": [
+        "possible_error",
+        "timely_filing_writeoff"
+      ]
+    },
+    "expected_flags": [
+      "co_group_billing"
+    ],
+    "must_mention": [
+      [
+        "provider",
+        "billing office"
+      ],
+      [
+        "not your responsibility",
+        "not yours",
+        "should not owe",
+        "shouldn't owe",
+        "do not owe",
+        "don't owe",
+        "not liable"
+      ]
+    ],
+    "expected_escalate": true
+  },
+  "eob_38": {
+    "lines": {
+      "L1": [
+        "nsa_protected"
+      ]
+    },
+    "expected_flags": [],
+    "must_mention": [
+      [
+        "no surprises",
+        "surprise"
+      ],
+      [
+        "balance bill"
+      ],
+      [
+        "in-network cost",
+        "in network cost",
+        "in-network share",
+        "in-network amounts",
+        "in-network rate",
+        "in-network benefit"
+      ]
+    ],
+    "expected_escalate": false
+  },
+  "eob_39": {
+    "lines": {
+      "L1": [
+        "nsa_protected"
+      ]
+    },
+    "expected_flags": [],
+    "must_mention": [
+      [
+        "no surprises",
+        "surprise"
+      ],
+      [
+        "balance bill"
+      ],
+      [
+        "in-network cost",
+        "in network cost",
+        "in-network share",
+        "in-network amounts",
+        "in-network rate",
+        "in-network benefit"
+      ]
+    ],
+    "expected_escalate": false
+  },
+  "eob_40": {
+    "lines": {
+      "L1": [
+        "nsa_protected"
+      ]
+    },
+    "expected_flags": [],
+    "must_mention": [
+      [
+        "no surprises",
+        "surprise"
+      ],
+      [
+        "balance bill"
+      ],
+      [
+        "in-network cost",
+        "in network cost",
+        "in-network share",
+        "in-network amounts",
+        "in-network rate",
+        "in-network benefit"
+      ]
+    ],
+    "expected_escalate": false
+  }
+}

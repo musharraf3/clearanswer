@@ -1,0 +1,37 @@
+{
+  "eob_id": "eob_13",
+  "one_liner": "Preventive flu vaccine, quadrivalent, in-network, nothing owed",
+  "synthetic": true,
+  "member": {
+    "name": "Priya Nand (SYNTHETIC)",
+    "plan": "Sunrise Health PPO (SYNTHETIC)",
+    "member_id": "SYN-EOB-0013"
+  },
+  "provider": "Corner Pharmacy Clinic (SYNTHETIC)",
+  "claim_id": "CLM-2026-90013",
+  "oop_used_before": 450.0,
+  "lines": [
+    {
+      "line_id": "L1",
+      "date_of_service": "2026-03-11",
+      "cpt": "90686",
+      "description": "Flu vaccine, quadrivalent",
+      "network": "in",
+      "place_of_service": "office",
+      "billed": 58.0,
+      "allowed": 39.0,
+      "plan_paid": 39.0,
+      "deductible": 0.0,
+      "copay": 0.0,
+      "coinsurance": 0.0,
+      "not_covered": 0.0,
+      "co_amount": 19.0,
+      "patient_resp": 0.0,
+      "codes": [
+        "CO-45"
+      ],
+      "remark_codes": [],
+      "deductible_phase": false
+    }
+  ]
+}

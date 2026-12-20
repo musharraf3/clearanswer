@@ -1,0 +1,38 @@
+{
+  "eob_id": "eob_29",
+  "one_liner": "PLANTED ERROR: coinsurance at 30%, plan rate is 20%",
+  "synthetic": true,
+  "member": {
+    "name": "Felix Grant (SYNTHETIC)",
+    "plan": "Sunrise Health PPO (SYNTHETIC)",
+    "member_id": "SYN-EOB-0029"
+  },
+  "provider": "Bayview Orthopedics (SYNTHETIC)",
+  "claim_id": "CLM-2026-90029",
+  "oop_used_before": 2600.0,
+  "lines": [
+    {
+      "line_id": "L1",
+      "date_of_service": "2026-07-09",
+      "cpt": "29826",
+      "description": "Shoulder arthroscopy add-on",
+      "network": "in",
+      "place_of_service": "outpatient facility",
+      "billed": 1600.0,
+      "allowed": 800.0,
+      "plan_paid": 560.0,
+      "deductible": 0.0,
+      "copay": 0.0,
+      "coinsurance": 240.0,
+      "not_covered": 0.0,
+      "co_amount": 800.0,
+      "patient_resp": 240.0,
+      "codes": [
+        "PR-2",
+        "CO-45"
+      ],
+      "remark_codes": [],
+      "deductible_phase": false
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "eob_id": "eob_11",
+  "one_liner": "Preventive screening mammogram, both breasts, in-network, nothing owed",
+  "synthetic": true,
+  "member": {
+    "name": "Lena Ortiz (SYNTHETIC)",
+    "plan": "Sunrise Health PPO (SYNTHETIC)",
+    "member_id": "SYN-EOB-0011"
+  },
+  "provider": "Harborview Imaging (SYNTHETIC)",
+  "claim_id": "CLM-2026-90011",
+  "oop_used_before": 450.0,
+  "lines": [
+    {
+      "line_id": "L1",
+      "date_of_service": "2026-03-11",
+      "cpt": "77067",
+      "description": "Screening mammogram, both breasts",
+      "network": "in",
+      "place_of_service": "office",
+      "billed": 410.0,
+      "allowed": 210.0,
+      "plan_paid": 210.0,
+      "deductible": 0.0,
+      "copay": 0.0,
+      "coinsurance": 0.0,
+      "not_covered": 0.0,
+      "co_amount": 200.0,
+      "patient_resp": 0.0,
+      "codes": [
+        "CO-45"
+      ],
+      "remark_codes": [],
+      "deductible_phase": false
+    }
+  ]
+}

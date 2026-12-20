@@ -1,0 +1,38 @@
+{
+  "eob_id": "eob_17",
+  "one_liner": "Office visit with a $25 copay",
+  "synthetic": true,
+  "member": {
+    "name": "Ada Mensah (SYNTHETIC)",
+    "plan": "Sunrise Health PPO (SYNTHETIC)",
+    "member_id": "SYN-EOB-0017"
+  },
+  "provider": "Brookside Primary Care (SYNTHETIC)",
+  "claim_id": "CLM-2026-90017",
+  "oop_used_before": 1700.0,
+  "lines": [
+    {
+      "line_id": "L1",
+      "date_of_service": "2026-02-17",
+      "cpt": "99213",
+      "description": "Office visit, established patient",
+      "network": "in",
+      "place_of_service": "office",
+      "billed": 209.0,
+      "allowed": 110.0,
+      "plan_paid": 85.0,
+      "deductible": 0.0,
+      "copay": 25.0,
+      "coinsurance": 0.0,
+      "not_covered": 0.0,
+      "co_amount": 99.0,
+      "patient_resp": 25.0,
+      "codes": [
+        "PR-3",
+        "CO-45"
+      ],
+      "remark_codes": [],
+      "deductible_phase": false
+    }
+  ]
+}

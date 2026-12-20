@@ -1,0 +1,39 @@
+{
+  "eob_id": "eob_14",
+  "one_liner": "Deductible finished on this claim, then 20% coinsurance",
+  "synthetic": true,
+  "member": {
+    "name": "Marcus Bell (SYNTHETIC)",
+    "plan": "Sunrise Health PPO (SYNTHETIC)",
+    "member_id": "SYN-EOB-0014"
+  },
+  "provider": "Westlake Imaging (SYNTHETIC)",
+  "claim_id": "CLM-2026-90014",
+  "oop_used_before": 1100.0,
+  "lines": [
+    {
+      "line_id": "L1",
+      "date_of_service": "2026-04-02",
+      "cpt": "70551",
+      "description": "MRI brain without contrast",
+      "network": "in",
+      "place_of_service": "outpatient facility",
+      "billed": 2520.0,
+      "allowed": 1200.0,
+      "plan_paid": 640.0,
+      "deductible": 400.0,
+      "copay": 0.0,
+      "coinsurance": 160.0,
+      "not_covered": 0.0,
+      "co_amount": 1320.0,
+      "patient_resp": 560.0,
+      "codes": [
+        "PR-1",
+        "PR-2",
+        "CO-45"
+      ],
+      "remark_codes": [],
+      "deductible_phase": false
+    }
+  ]
+}

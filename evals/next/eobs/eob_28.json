@@ -1,0 +1,38 @@
+{
+  "eob_id": "eob_28",
+  "one_liner": "PLANTED ERROR: preventive service billed to the member",
+  "synthetic": true,
+  "member": {
+    "name": "Ruth Abara (SYNTHETIC)",
+    "plan": "Sunrise Health PPO (SYNTHETIC)",
+    "member_id": "SYN-EOB-0028"
+  },
+  "provider": "Hillcrest Clinic (SYNTHETIC)",
+  "claim_id": "CLM-2026-90028",
+  "oop_used_before": 300.0,
+  "lines": [
+    {
+      "line_id": "L1",
+      "date_of_service": "2026-01-28",
+      "cpt": "G0439",
+      "description": "Annual wellness visit, subsequent",
+      "network": "in",
+      "place_of_service": "office",
+      "billed": 270.0,
+      "allowed": 150.0,
+      "plan_paid": 0.0,
+      "deductible": 150.0,
+      "copay": 0.0,
+      "coinsurance": 0.0,
+      "not_covered": 0.0,
+      "co_amount": 120.0,
+      "patient_resp": 150.0,
+      "codes": [
+        "PR-1",
+        "CO-45"
+      ],
+      "remark_codes": [],
+      "deductible_phase": true
+    }
+  ]
+}

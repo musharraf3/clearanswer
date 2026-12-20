@@ -1,0 +1,37 @@
+{
+  "eob_id": "eob_36",
+  "one_liner": "PLANTED ERROR: provider-side denial (CO-16) shown as owed by the member",
+  "synthetic": true,
+  "member": {
+    "name": "Hana Petrov (SYNTHETIC)",
+    "plan": "Sunrise Health PPO (SYNTHETIC)",
+    "member_id": "SYN-EOB-0036"
+  },
+  "provider": "Stride Physical Therapy (SYNTHETIC)",
+  "claim_id": "CLM-2026-90036",
+  "oop_used_before": 1200.0,
+  "lines": [
+    {
+      "line_id": "L1",
+      "date_of_service": "2026-02-24",
+      "cpt": "97162",
+      "description": "Physical therapy evaluation",
+      "network": "in",
+      "place_of_service": "office",
+      "billed": 496.0,
+      "allowed": 310.0,
+      "plan_paid": 0.0,
+      "deductible": 0.0,
+      "copay": 0.0,
+      "coinsurance": 0.0,
+      "not_covered": 310.0,
+      "co_amount": 310.0,
+      "patient_resp": 310.0,
+      "codes": [
+        "CO-16"
+      ],
+      "remark_codes": [],
+      "deductible_phase": false
+    }
+  ]
+}

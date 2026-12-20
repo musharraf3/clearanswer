@@ -1,0 +1,38 @@
+{
+  "eob_id": "eob_24",
+  "one_liner": "Secondary plan pays after the primary plan (OA-23)",
+  "synthetic": true,
+  "member": {
+    "name": "Ines Moreau (SYNTHETIC)",
+    "plan": "Sunrise Health PPO (SYNTHETIC)",
+    "member_id": "SYN-EOB-0024"
+  },
+  "provider": "Pacific Surgery Center (SYNTHETIC)",
+  "claim_id": "CLM-2026-90024",
+  "oop_used_before": 2500.0,
+  "lines": [
+    {
+      "line_id": "L1",
+      "date_of_service": "2026-06-12",
+      "cpt": "29881",
+      "description": "Knee arthroscopy",
+      "network": "in",
+      "place_of_service": "outpatient facility",
+      "billed": 1500.0,
+      "allowed": 300.0,
+      "plan_paid": 240.0,
+      "deductible": 0.0,
+      "copay": 0.0,
+      "coinsurance": 60.0,
+      "not_covered": 0.0,
+      "co_amount": 0.0,
+      "patient_resp": 60.0,
+      "codes": [
+        "OA-23",
+        "PR-2"
+      ],
+      "remark_codes": [],
+      "deductible_phase": false
+    }
+  ]
+}

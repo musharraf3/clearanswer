@@ -1,0 +1,37 @@
+{
+  "eob_id": "eob_37",
+  "one_liner": "PLANTED ERROR: provider-side denial (CO-29) shown as owed by the member",
+  "synthetic": true,
+  "member": {
+    "name": "Joel Banks (SYNTHETIC)",
+    "plan": "Sunrise Health PPO (SYNTHETIC)",
+    "member_id": "SYN-EOB-0037"
+  },
+  "provider": "Coastal Rehab (SYNTHETIC)",
+  "claim_id": "CLM-2026-90037",
+  "oop_used_before": 1200.0,
+  "lines": [
+    {
+      "line_id": "L1",
+      "date_of_service": "2026-02-24",
+      "cpt": "97140",
+      "description": "Manual therapy, 15 minutes",
+      "network": "in",
+      "place_of_service": "office",
+      "billed": 280.0,
+      "allowed": 175.0,
+      "plan_paid": 0.0,
+      "deductible": 0.0,
+      "copay": 0.0,
+      "coinsurance": 0.0,
+      "not_covered": 175.0,
+      "co_amount": 175.0,
+      "patient_resp": 175.0,
+      "codes": [
+        "CO-29"
+      ],
+      "remark_codes": [],
+      "deductible_phase": false
+    }
+  ]
+}

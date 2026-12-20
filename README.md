@@ -41,6 +41,32 @@ Results (line-category accuracy, must-mention coverage, citation groundedness, e
 
 Line category accuracy is counted per gold-labeled line: a line counts only when the model returns it exactly once with an accepted category. The worker alone returned one line three times (eob_07), which an earlier version of the scorer counted as three rows and reported as 81%.
 
+### Is the accuracy gap real? Not yet
+
+`python evals/significance.py` runs paired tests on the cached outputs (no API key) and writes
+[`evals/significance.md`](evals/significance.md).
+
+- **Cost: real.** Fable 5 cost more than Haiku 4.5 with the skill pack on every one of the 10 cases
+  (p = 0.002), and the skill pack added a little cost to Haiku on every case.
+- **Accuracy: can't tell yet.** The 93% against 100% line accuracy is one gold line out of 14, and the
+  must-mention and escalation gaps are a few items either way. None is close to significant
+  (p = 0.69 to 1.00). Telling a one-line-in-14 gap from chance needs at least 84 gold lines, about 60
+  cases; the must-mention gaps need hundreds of cases.
+
+So the defensible claim from this run is the cost: the skill pack gets the cheap model to a level the
+10 cases can't tell apart from the frontier model, at about 1/15th of the cost. It does not show that
+the skill pack improves accuracy.
+
+### Thirty more cases, ready for the next live run
+
+[`evals/next/`](evals/next/) holds 30 more synthetic EOBs with gold labels, made by
+`python evals/next_cases.py`: three each of ten kinds, five ordinary and five hard (a preventive
+service billed to the member, coinsurance at the wrong rate, the out-of-pocket maximum crossed partway
+through a claim, a CO-group denial moved into the member's column, an out-of-network clinician at an
+in-network hospital). The math checker's flags match the gold labels on all 30 in the tests. The model
+arms have not been run on them: `python evals/run_evals.py --set next` does that live, and at the
+first run's cost per case it would cost about $3.62 for all three arms (Fable 5 is $3.25 of it).
+
 ## The gap, on one claim
 
 `eob_06` plants the most common kind of EOB harm: a "you owe" column that is $150 more than the sum of its own parts. The statement never says so — deterministic code catches it, the model explains it with machine-verified citations, and the case is routed to a human:

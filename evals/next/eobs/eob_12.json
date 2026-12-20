@@ -1,0 +1,37 @@
+{
+  "eob_id": "eob_12",
+  "one_liner": "Preventive annual wellness visit, subsequent, in-network, nothing owed",
+  "synthetic": true,
+  "member": {
+    "name": "Samuel Greer (SYNTHETIC)",
+    "plan": "Sunrise Health PPO (SYNTHETIC)",
+    "member_id": "SYN-EOB-0012"
+  },
+  "provider": "Oakline Family Practice (SYNTHETIC)",
+  "claim_id": "CLM-2026-90012",
+  "oop_used_before": 450.0,
+  "lines": [
+    {
+      "line_id": "L1",
+      "date_of_service": "2026-03-11",
+      "cpt": "G0439",
+      "description": "Annual wellness visit, subsequent",
+      "network": "in",
+      "place_of_service": "office",
+      "billed": 260.0,
+      "allowed": 140.0,
+      "plan_paid": 140.0,
+      "deductible": 0.0,
+      "copay": 0.0,
+      "coinsurance": 0.0,
+      "not_covered": 0.0,
+      "co_amount": 120.0,
+      "patient_resp": 0.0,
+      "codes": [
+        "CO-45"
+      ],
+      "remark_codes": [],
+      "deductible_phase": false
+    }
+  ]
+}
