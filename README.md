@@ -52,6 +52,8 @@ Line category accuracy is counted per gold-labeled line: a line counts only when
   must-mention and escalation gaps are a few items either way. The exploratory tests do not establish an accuracy difference (p = 0.69 to 1.00), and lines or
   mentions from the same EOB may be correlated. The 84-line figure is a best-case lower bound at
   the observed disagreement rate, not an 80%-power target. Plan a follow-up around independent EOBs.
+- The historical cached outputs were generated before fixture scenario summaries were removed from prompts.
+  Treat those runs as exploratory; the new run excludes this metadata.
 
 On these 10 cases, the worker with the skill pack cost about 1/15th as much as the teacher with the
 skill pack. This run does not show equivalent accuracy or that the skill pack improves it.

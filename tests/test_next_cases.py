@@ -63,4 +63,7 @@ class NextCaseTests(TestCase):
         for c in CASES:
             for line in c["lines"]:
                 self.assertTrue(index.search(_line_query(line), k=4), (c["eob_id"], line["line_id"]))
-            self.assertIn(c["eob_id"], build_user_prompt(c, "[]", {}))
+            prompt = build_user_prompt(c, "[]", {})
+            document = prompt.split("\n\n", 1)[0].split("\n", 1)[1]
+            self.assertEqual(json.loads(document), {key: value for key, value in c.items() if key != "one_liner"})
+            self.assertIn("one_liner", c)
