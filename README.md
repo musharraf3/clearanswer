@@ -41,21 +41,20 @@ Results (line-category accuracy, must-mention coverage, citation groundedness, e
 
 Line category accuracy is counted per gold-labeled line: a line counts only when the model returns it exactly once with an accepted category. The worker alone returned one line three times (eob_07), which an earlier version of the scorer counted as three rows and reported as 81%.
 
-### Is the accuracy gap real? Not yet
+### What the cached comparison shows
 
 `python evals/significance.py` runs paired tests on the cached outputs (no API key) and writes
 [`evals/significance.md`](evals/significance.md).
 
-- **Cost: real.** Fable 5 cost more than Haiku 4.5 with the skill pack on every one of the 10 cases
+- **Cost: lower on this set.** Fable 5 cost more than Haiku 4.5 with the skill pack on every one of the 10 cases
   (p = 0.002), and the skill pack added a little cost to Haiku on every case.
 - **Accuracy: can't tell yet.** The 93% against 100% line accuracy is one gold line out of 14, and the
-  must-mention and escalation gaps are a few items either way. None is close to significant
-  (p = 0.69 to 1.00). Telling a one-line-in-14 gap from chance needs at least 84 gold lines, about 60
-  cases; the must-mention gaps need hundreds of cases.
+  must-mention and escalation gaps are a few items either way. The exploratory tests do not establish an accuracy difference (p = 0.69 to 1.00), and lines or
+  mentions from the same EOB may be correlated. The 84-line figure is a best-case lower bound at
+  the observed disagreement rate, not an 80%-power target. Plan a follow-up around independent EOBs.
 
-So the defensible claim from this run is the cost: the skill pack gets the cheap model to a level the
-10 cases can't tell apart from the frontier model, at about 1/15th of the cost. It does not show that
-the skill pack improves accuracy.
+On these 10 cases, the worker with the skill pack cost about 1/15th as much as the teacher with the
+skill pack. This run does not show equivalent accuracy or that the skill pack improves it.
 
 ### Thirty more cases, ready for the next live run
 
