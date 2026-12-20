@@ -1,0 +1,39 @@
+{
+  "eob_id": "eob_21",
+  "one_liner": "Upper eyelid surgery denied as not covered (PR-204), appeal rights apply",
+  "synthetic": true,
+  "member": {
+    "name": "Omar Haddad (SYNTHETIC)",
+    "plan": "Sunrise Health PPO (SYNTHETIC)",
+    "member_id": "SYN-EOB-0021"
+  },
+  "provider": "Lakeshore Plastic Surgery (SYNTHETIC)",
+  "claim_id": "CLM-2026-90021",
+  "oop_used_before": 2000.0,
+  "lines": [
+    {
+      "line_id": "L1",
+      "date_of_service": "2026-05-06",
+      "cpt": "15823",
+      "description": "Upper eyelid surgery",
+      "network": "in",
+      "place_of_service": "office",
+      "billed": 1850.0,
+      "allowed": 1850.0,
+      "plan_paid": 0.0,
+      "deductible": 0.0,
+      "copay": 0.0,
+      "coinsurance": 0.0,
+      "not_covered": 1850.0,
+      "co_amount": 0.0,
+      "patient_resp": 1850.0,
+      "codes": [
+        "PR-204"
+      ],
+      "remark_codes": [
+        "N130"
+      ],
+      "deductible_phase": false
+    }
+  ]
+}

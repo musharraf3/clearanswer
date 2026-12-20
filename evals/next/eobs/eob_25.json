@@ -1,0 +1,38 @@
+{
+  "eob_id": "eob_25",
+  "one_liner": "Secondary plan pays after the primary plan (OA-23)",
+  "synthetic": true,
+  "member": {
+    "name": "Tomas Reyes (SYNTHETIC)",
+    "plan": "Sunrise Health PPO (SYNTHETIC)",
+    "member_id": "SYN-EOB-0025"
+  },
+  "provider": "Eastgate Physical Therapy (SYNTHETIC)",
+  "claim_id": "CLM-2026-90025",
+  "oop_used_before": 2500.0,
+  "lines": [
+    {
+      "line_id": "L1",
+      "date_of_service": "2026-06-12",
+      "cpt": "97110",
+      "description": "Therapeutic exercises, 15 minutes",
+      "network": "in",
+      "place_of_service": "outpatient facility",
+      "billed": 260.0,
+      "allowed": 52.0,
+      "plan_paid": 41.6,
+      "deductible": 0.0,
+      "copay": 0.0,
+      "coinsurance": 10.4,
+      "not_covered": 0.0,
+      "co_amount": 0.0,
+      "patient_resp": 10.4,
+      "codes": [
+        "OA-23",
+        "PR-2"
+      ],
+      "remark_codes": [],
+      "deductible_phase": false
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "eob_id": "eob_23",
+  "one_liner": "Secondary plan pays after the primary plan (OA-23)",
+  "synthetic": true,
+  "member": {
+    "name": "Walter Brandt (SYNTHETIC)",
+    "plan": "Sunrise Health PPO (SYNTHETIC)",
+    "member_id": "SYN-EOB-0023"
+  },
+  "provider": "Mercy Orthopedics (SYNTHETIC)",
+  "claim_id": "CLM-2026-90023",
+  "oop_used_before": 2500.0,
+  "lines": [
+    {
+      "line_id": "L1",
+      "date_of_service": "2026-06-12",
+      "cpt": "73030",
+      "description": "X-ray, shoulder",
+      "network": "in",
+      "place_of_service": "outpatient facility",
+      "billed": 420.0,
+      "allowed": 84.0,
+      "plan_paid": 67.2,
+      "deductible": 0.0,
+      "copay": 0.0,
+      "coinsurance": 16.8,
+      "not_covered": 0.0,
+      "co_amount": 0.0,
+      "patient_resp": 16.8,
+      "codes": [
+        "OA-23",
+        "PR-2"
+      ],
+      "remark_codes": [],
+      "deductible_phase": false
+    }
+  ]
+}

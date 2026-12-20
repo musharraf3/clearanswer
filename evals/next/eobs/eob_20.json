@@ -1,0 +1,39 @@
+{
+  "eob_id": "eob_20",
+  "one_liner": "Hearing aid, digital, both ears denied as not covered (PR-204), appeal rights apply",
+  "synthetic": true,
+  "member": {
+    "name": "Doris Platt (SYNTHETIC)",
+    "plan": "Sunrise Health PPO (SYNTHETIC)",
+    "member_id": "SYN-EOB-0020"
+  },
+  "provider": "ClearSound Hearing (SYNTHETIC)",
+  "claim_id": "CLM-2026-90020",
+  "oop_used_before": 2000.0,
+  "lines": [
+    {
+      "line_id": "L1",
+      "date_of_service": "2026-05-06",
+      "cpt": "V5261",
+      "description": "Hearing aid, digital, both ears",
+      "network": "in",
+      "place_of_service": "office",
+      "billed": 3200.0,
+      "allowed": 3200.0,
+      "plan_paid": 0.0,
+      "deductible": 0.0,
+      "copay": 0.0,
+      "coinsurance": 0.0,
+      "not_covered": 3200.0,
+      "co_amount": 0.0,
+      "patient_resp": 3200.0,
+      "codes": [
+        "PR-204"
+      ],
+      "remark_codes": [
+        "N130"
+      ],
+      "deductible_phase": false
+    }
+  ]
+}

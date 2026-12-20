@@ -1,0 +1,38 @@
+{
+  "eob_id": "eob_31",
+  "one_liner": "PLANTED ERROR: coinsurance at 30%, plan rate is 20%",
+  "synthetic": true,
+  "member": {
+    "name": "Isaac Dunn (SYNTHETIC)",
+    "plan": "Sunrise Health PPO (SYNTHETIC)",
+    "member_id": "SYN-EOB-0031"
+  },
+  "provider": "Pinecrest Pain Center (SYNTHETIC)",
+  "claim_id": "CLM-2026-90031",
+  "oop_used_before": 2600.0,
+  "lines": [
+    {
+      "line_id": "L1",
+      "date_of_service": "2026-07-09",
+      "cpt": "64483",
+      "description": "Spinal injection, lumbar",
+      "network": "in",
+      "place_of_service": "outpatient facility",
+      "billed": 2600.0,
+      "allowed": 1300.0,
+      "plan_paid": 910.0,
+      "deductible": 0.0,
+      "copay": 0.0,
+      "coinsurance": 390.0,
+      "not_covered": 0.0,
+      "co_amount": 1300.0,
+      "patient_resp": 390.0,
+      "codes": [
+        "PR-2",
+        "CO-45"
+      ],
+      "remark_codes": [],
+      "deductible_phase": false
+    }
+  ]
+}

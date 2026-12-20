@@ -1,0 +1,38 @@
+{
+  "eob_id": "eob_30",
+  "one_liner": "PLANTED ERROR: coinsurance at 30%, plan rate is 20%",
+  "synthetic": true,
+  "member": {
+    "name": "Mona Sato (SYNTHETIC)",
+    "plan": "Sunrise Health PPO (SYNTHETIC)",
+    "member_id": "SYN-EOB-0030"
+  },
+  "provider": "Clearview Radiology (SYNTHETIC)",
+  "claim_id": "CLM-2026-90030",
+  "oop_used_before": 2600.0,
+  "lines": [
+    {
+      "line_id": "L1",
+      "date_of_service": "2026-07-09",
+      "cpt": "71260",
+      "description": "CT chest with contrast",
+      "network": "in",
+      "place_of_service": "outpatient facility",
+      "billed": 900.0,
+      "allowed": 450.0,
+      "plan_paid": 315.0,
+      "deductible": 0.0,
+      "copay": 0.0,
+      "coinsurance": 135.0,
+      "not_covered": 0.0,
+      "co_amount": 450.0,
+      "patient_resp": 135.0,
+      "codes": [
+        "PR-2",
+        "CO-45"
+      ],
+      "remark_codes": [],
+      "deductible_phase": false
+    }
+  ]
+}

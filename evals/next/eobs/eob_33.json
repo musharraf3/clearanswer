@@ -1,0 +1,61 @@
+{
+  "eob_id": "eob_33",
+  "one_liner": "PLANTED ERROR: coinsurance keeps going past the $6,500 out-of-pocket maximum",
+  "synthetic": true,
+  "member": {
+    "name": "Paul Okoye (SYNTHETIC)",
+    "plan": "Sunrise Health PPO (SYNTHETIC)",
+    "member_id": "SYN-EOB-0033"
+  },
+  "provider": "Riverside Cancer Care (SYNTHETIC)",
+  "claim_id": "CLM-2026-90033",
+  "oop_used_before": 6000.0,
+  "lines": [
+    {
+      "line_id": "L1",
+      "date_of_service": "2026-08-04",
+      "cpt": "96413",
+      "description": "Chemotherapy infusion, first hour",
+      "network": "in",
+      "place_of_service": "outpatient facility",
+      "billed": 3300.0,
+      "allowed": 1500.0,
+      "plan_paid": 1200.0,
+      "deductible": 0.0,
+      "copay": 0.0,
+      "coinsurance": 300.0,
+      "not_covered": 0.0,
+      "co_amount": 1800.0,
+      "patient_resp": 300.0,
+      "codes": [
+        "PR-2",
+        "CO-45"
+      ],
+      "remark_codes": [],
+      "deductible_phase": false
+    },
+    {
+      "line_id": "L2",
+      "date_of_service": "2026-08-04",
+      "cpt": "96415",
+      "description": "Chemotherapy infusion, each added hour",
+      "network": "in",
+      "place_of_service": "outpatient facility",
+      "billed": 3300.0,
+      "allowed": 1500.0,
+      "plan_paid": 1200.0,
+      "deductible": 0.0,
+      "copay": 0.0,
+      "coinsurance": 300.0,
+      "not_covered": 0.0,
+      "co_amount": 1800.0,
+      "patient_resp": 300.0,
+      "codes": [
+        "PR-2",
+        "CO-45"
+      ],
+      "remark_codes": [],
+      "deductible_phase": false
+    }
+  ]
+}

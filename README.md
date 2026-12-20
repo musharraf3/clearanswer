@@ -41,6 +41,33 @@ Results (line-category accuracy, must-mention coverage, citation groundedness, e
 
 Line category accuracy is counted per gold-labeled line: a line counts only when the model returns it exactly once with an accepted category. The worker alone returned one line three times (eob_07), which an earlier version of the scorer counted as three rows and reported as 81%.
 
+### What the cached comparison shows
+
+`python evals/significance.py` runs paired tests on the cached outputs (no API key) and writes
+[`evals/significance.md`](evals/significance.md).
+
+- **Cost: lower on this set.** Fable 5 cost more than Haiku 4.5 with the skill pack on every one of the 10 cases
+  (p = 0.002), and the skill pack added a little cost to Haiku on every case.
+- **Accuracy: can't tell yet.** The 93% against 100% line accuracy is one gold line out of 14, and the
+  must-mention and escalation gaps are a few items either way. The exploratory tests do not establish an accuracy difference (p = 0.69 to 1.00), and lines or
+  mentions from the same EOB may be correlated. The 84-line figure is a best-case lower bound at
+  the observed disagreement rate, not an 80%-power target. Plan a follow-up around independent EOBs.
+- The historical cached outputs were generated before fixture scenario summaries were removed from prompts.
+  Treat those runs as exploratory; the new run excludes this metadata.
+
+On these 10 cases, the worker with the skill pack cost about 1/15th as much as the teacher with the
+skill pack. This run does not show equivalent accuracy or that the skill pack improves it.
+
+### Thirty more cases, ready for the next live run
+
+[`evals/next/`](evals/next/) holds 30 more synthetic EOBs with gold labels, made by
+`python evals/next_cases.py`: three each of ten kinds, five ordinary and five hard (a preventive
+service billed to the member, coinsurance at the wrong rate, the out-of-pocket maximum crossed partway
+through a claim, a CO-group denial moved into the member's column, an out-of-network clinician at an
+in-network hospital). The math checker's flags match the gold labels on all 30 in the tests. The model
+arms have not been run on them: `python evals/run_evals.py --set next` does that live, and at the
+first run's cost per case it would cost about $3.62 for all three arms (Fable 5 is $3.25 of it).
+
 ## The gap, on one claim
 
 `eob_06` plants the most common kind of EOB harm: a "you owe" column that is $150 more than the sum of its own parts. The statement never says so — deterministic code catches it, the model explains it with machine-verified citations, and the case is routed to a human:

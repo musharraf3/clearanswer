@@ -128,10 +128,19 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--arms", default=",".join(ARMS))
     ap.add_argument("--skip-cached", action="store_true")
+    ap.add_argument("--set", choices=["first", "next"], default="first",
+                    help="first: the 10 cases in examples/eobs; next: the 30 in evals/next (see evals/next_cases.py)")
     args = ap.parse_args()
     arms = [a.strip() for a in args.arms.split(",")]
 
-    cases = sorted(EOBS.glob("*.json"))
+    if args.set == "next":
+        cases = sorted((ROOT / "evals" / "next" / "eobs").glob("*.json"))
+        gold = json.loads((ROOT / "evals" / "next" / "gold.json").read_text(encoding="utf-8"))
+        results_path = ROOT / "evals" / "results_next.md"
+    else:
+        cases = sorted(EOBS.glob("*.json"))
+        gold = GOLD
+        results_path = ROOT / "evals" / "results.md"
     table_rows, arm_summaries = [], {}
 
     for arm in arms:
@@ -141,7 +150,7 @@ def main() -> int:
         for path in cases:
             eob = json.loads(path.read_text(encoding="utf-8"))
             r = get_result(eob, arm, args.skip_cached)
-            s = score_case(r, GOLD[eob["eob_id"]])
+            s = score_case(r, gold[eob["eob_id"]])
             model_id = s["model"]
             for k in ["cat_ok", "cat_n", "extra_rows", "mm_ok", "mm_n", "quotes_ok", "quotes_n",
                       "in_tok", "out_tok"]:
@@ -192,8 +201,8 @@ authored by Claude Fable 5 (`skills/eob-decoding.md`); "teacher+skill" is Fable 
 as the quality ceiling. The product bet: worker+skill ≈ teacher quality at ~10x lower cost.
 Prices: Haiku 4.5 $1/$5 per 1M tokens; Fable 5 $10/$50 per 1M tokens (list, July 2026).
 """
-    (ROOT / "evals" / "results.md").write_text(md, encoding="utf-8")
-    print("Wrote evals/results.md")
+    results_path.write_text(md, encoding="utf-8")
+    print(f"Wrote {results_path.relative_to(ROOT)}")
     return 0
 
 

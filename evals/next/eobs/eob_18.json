@@ -1,0 +1,38 @@
+{
+  "eob_id": "eob_18",
+  "one_liner": "Office visit with a $50 copay",
+  "synthetic": true,
+  "member": {
+    "name": "Victor Lane (SYNTHETIC)",
+    "plan": "Sunrise Health PPO (SYNTHETIC)",
+    "member_id": "SYN-EOB-0018"
+  },
+  "provider": "Summit Dermatology (SYNTHETIC)",
+  "claim_id": "CLM-2026-90018",
+  "oop_used_before": 1700.0,
+  "lines": [
+    {
+      "line_id": "L1",
+      "date_of_service": "2026-02-17",
+      "cpt": "99204",
+      "description": "New patient visit, specialist",
+      "network": "in",
+      "place_of_service": "office",
+      "billed": 399.0,
+      "allowed": 210.0,
+      "plan_paid": 160.0,
+      "deductible": 0.0,
+      "copay": 50.0,
+      "coinsurance": 0.0,
+      "not_covered": 0.0,
+      "co_amount": 189.0,
+      "patient_resp": 50.0,
+      "codes": [
+        "PR-3",
+        "CO-45"
+      ],
+      "remark_codes": [],
+      "deductible_phase": false
+    }
+  ]
+}

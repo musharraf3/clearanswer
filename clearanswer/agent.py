@@ -65,8 +65,10 @@ def load_skill() -> str:
 
 
 def build_user_prompt(eob: dict, findings_json: str, retrieved: dict[str, list[dict]]) -> str:
+    # The scenario summary is fixture metadata, not evidence on the EOB.
+    document = {key: value for key, value in eob.items() if key != "one_liner"}
     return (
-        "EOB DOCUMENT (synthetic):\n" + json.dumps(eob, indent=2) +
+        "EOB DOCUMENT (synthetic):\n" + json.dumps(document, indent=2) +
         "\n\nDETERMINISTIC MATH FINDINGS (already verified in code — repeat, don't recompute):\n" +
         findings_json +
         "\n\nRETRIEVED PASSAGES per line (cite by chunk_id; quote verbatim):\n" +

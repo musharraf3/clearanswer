@@ -1,0 +1,39 @@
+{
+  "eob_id": "eob_22",
+  "one_liner": "Acupuncture with electrical stimulation denied as not covered (PR-204), appeal rights apply",
+  "synthetic": true,
+  "member": {
+    "name": "June Ito (SYNTHETIC)",
+    "plan": "Sunrise Health PPO (SYNTHETIC)",
+    "member_id": "SYN-EOB-0022"
+  },
+  "provider": "Balance Wellness Studio (SYNTHETIC)",
+  "claim_id": "CLM-2026-90022",
+  "oop_used_before": 2000.0,
+  "lines": [
+    {
+      "line_id": "L1",
+      "date_of_service": "2026-05-06",
+      "cpt": "97813",
+      "description": "Acupuncture with electrical stimulation",
+      "network": "in",
+      "place_of_service": "office",
+      "billed": 180.0,
+      "allowed": 180.0,
+      "plan_paid": 0.0,
+      "deductible": 0.0,
+      "copay": 0.0,
+      "coinsurance": 0.0,
+      "not_covered": 180.0,
+      "co_amount": 0.0,
+      "patient_resp": 180.0,
+      "codes": [
+        "PR-204"
+      ],
+      "remark_codes": [
+        "N130"
+      ],
+      "deductible_phase": false
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "eob_id": "eob_35",
+  "one_liner": "PLANTED ERROR: provider-side denial (CO-50) shown as owed by the member",
+  "synthetic": true,
+  "member": {
+    "name": "Edwin Marsh (SYNTHETIC)",
+    "plan": "Sunrise Health PPO (SYNTHETIC)",
+    "member_id": "SYN-EOB-0035"
+  },
+  "provider": "Lakeview Neurology (SYNTHETIC)",
+  "claim_id": "CLM-2026-90035",
+  "oop_used_before": 1200.0,
+  "lines": [
+    {
+      "line_id": "L1",
+      "date_of_service": "2026-02-24",
+      "cpt": "64561",
+      "description": "Nerve stimulator test",
+      "network": "in",
+      "place_of_service": "office",
+      "billed": 1024.0,
+      "allowed": 640.0,
+      "plan_paid": 0.0,
+      "deductible": 0.0,
+      "copay": 0.0,
+      "coinsurance": 0.0,
+      "not_covered": 640.0,
+      "co_amount": 640.0,
+      "patient_resp": 640.0,
+      "codes": [
+        "CO-50"
+      ],
+      "remark_codes": [],
+      "deductible_phase": false
+    }
+  ]
+}

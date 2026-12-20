@@ -1,0 +1,61 @@
+{
+  "eob_id": "eob_34",
+  "one_liner": "PLANTED ERROR: coinsurance keeps going past the $6,500 out-of-pocket maximum",
+  "synthetic": true,
+  "member": {
+    "name": "Lin Zhao (SYNTHETIC)",
+    "plan": "Sunrise Health PPO (SYNTHETIC)",
+    "member_id": "SYN-EOB-0034"
+  },
+  "provider": "Mountainview Dialysis (SYNTHETIC)",
+  "claim_id": "CLM-2026-90034",
+  "oop_used_before": 6400.0,
+  "lines": [
+    {
+      "line_id": "L1",
+      "date_of_service": "2026-08-04",
+      "cpt": "96413",
+      "description": "Chemotherapy infusion, first hour",
+      "network": "in",
+      "place_of_service": "outpatient facility",
+      "billed": 1980.0,
+      "allowed": 900.0,
+      "plan_paid": 720.0,
+      "deductible": 0.0,
+      "copay": 0.0,
+      "coinsurance": 180.0,
+      "not_covered": 0.0,
+      "co_amount": 1080.0,
+      "patient_resp": 180.0,
+      "codes": [
+        "PR-2",
+        "CO-45"
+      ],
+      "remark_codes": [],
+      "deductible_phase": false
+    },
+    {
+      "line_id": "L2",
+      "date_of_service": "2026-08-04",
+      "cpt": "96415",
+      "description": "Chemotherapy infusion, each added hour",
+      "network": "in",
+      "place_of_service": "outpatient facility",
+      "billed": 1320.0,
+      "allowed": 600.0,
+      "plan_paid": 480.0,
+      "deductible": 0.0,
+      "copay": 0.0,
+      "coinsurance": 120.0,
+      "not_covered": 0.0,
+      "co_amount": 720.0,
+      "patient_resp": 120.0,
+      "codes": [
+        "PR-2",
+        "CO-45"
+      ],
+      "remark_codes": [],
+      "deductible_phase": false
+    }
+  ]
+}

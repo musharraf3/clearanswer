@@ -1,0 +1,38 @@
+{
+  "eob_id": "eob_38",
+  "one_liner": "Out-of-network clinician at an in-network hospital, in-network cost sharing",
+  "synthetic": true,
+  "member": {
+    "name": "Nora Quinn (SYNTHETIC)",
+    "plan": "Sunrise Health PPO (SYNTHETIC)",
+    "member_id": "SYN-EOB-0038"
+  },
+  "provider": "Valley Anesthesia Partners, out-of-network (SYNTHETIC)",
+  "claim_id": "CLM-2026-90038",
+  "oop_used_before": 2200.0,
+  "lines": [
+    {
+      "line_id": "L1",
+      "date_of_service": "2026-09-15",
+      "cpt": "00810",
+      "description": "Anesthesia for colonoscopy",
+      "network": "out",
+      "place_of_service": "in-network hospital",
+      "billed": 2040.0,
+      "allowed": 600.0,
+      "plan_paid": 480.0,
+      "deductible": 0.0,
+      "copay": 0.0,
+      "coinsurance": 120.0,
+      "not_covered": 0.0,
+      "co_amount": 1440.0,
+      "patient_resp": 120.0,
+      "codes": [
+        "PR-2",
+        "CO-45"
+      ],
+      "remark_codes": [],
+      "deductible_phase": false
+    }
+  ]
+}
