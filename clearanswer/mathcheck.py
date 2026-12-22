@@ -7,10 +7,13 @@ model's context and always shown to the user verbatim.
 Checks:
   line_arithmetic   allowed - plan_paid == deductible + copay + coinsurance + not_covered
   coinsurance_rate  coinsurance ≈ plan rate × (allowed - deductible_applied), in-network
-  duplicate_line    same CPT + same date of service appearing twice
+  duplicate_line    same CPT + same date of service charged twice, after reversals are netted out
   preventive_zero   ACA preventive services should cost the member $0 in-network
   co_group_billing  CO-group adjustments are provider write-offs — member never owes them
-  oop_max           running out-of-pocket total vs the plan's OOP maximum
+  oop_max           running in-network out-of-pocket total vs the plan's OOP maximum
+  oop_max_out_of_network
+                    only out-of-network office-type care takes the total past the maximum:
+                    a warning, because that care doesn't count toward the in-network maximum
 """
 
 from __future__ import annotations
@@ -21,6 +24,21 @@ from .models import MathFinding, Severity
 
 TOL = 0.01
 
+# Out-of-network lines in these settings are paid at the in-network level (emergency care,
+# and out-of-network clinicians working at an in-network hospital), so their cost share
+# counts toward the in-network out-of-pocket maximum.
+IN_NETWORK_LEVEL_SETTINGS = {"emergency room", "in-network hospital"}
+
+
+def _counts_toward_in_network_max(line: dict) -> bool:
+    if line.get("network") != "out":
+        return True
+    return str(line.get("place_of_service", "")).strip().lower() in IN_NETWORK_LEVEL_SETTINGS
+
+
+def _is_reversal(line: dict) -> bool:
+    return _f(line.get("allowed")) < 0 or _f(line.get("plan_paid")) < 0
+
 
 def _f(x) -> float:
     return round(float(x or 0.0), 2)
@@ -30,8 +48,11 @@ def check_eob(eob: dict, plan: dict) -> list[MathFinding]:
     findings: list[MathFinding] = []
     lines = eob["lines"]
 
-    # duplicate detection
-    key_counts = Counter((l["cpt"], l["date_of_service"]) for l in lines)
+    # duplicate detection: a reversal (negative amounts) cancels one charge, so a
+    # reversal and a rebill of the same service is not a duplicate
+    key_counts: Counter = Counter()
+    for l in lines:
+        key_counts[(l["cpt"], l["date_of_service"])] += -1 if _is_reversal(l) else 1
     for (cpt, dos), n in key_counts.items():
         if n > 1:
             ids = [l["line_id"] for l in lines if l["cpt"] == cpt and l["date_of_service"] == dos]
@@ -42,6 +63,7 @@ def check_eob(eob: dict, plan: dict) -> list[MathFinding]:
 
     oop_before = _f(eob.get("oop_used_before", 0))
     oop_total = oop_before
+    oop_all_lines = oop_before
 
     for l in lines:
         allowed, paid = _f(l["allowed"]), _f(l["plan_paid"])
@@ -90,7 +112,10 @@ def check_eob(eob: dict, plan: dict) -> list[MathFinding]:
                                f"the provider writes this off. It should never appear as an "
                                f"amount you owe.", expected=0.0, actual=resp))
 
-        oop_total = round(oop_total + ded + copay + coins, 2)
+        share = ded + copay + coins
+        oop_all_lines = round(oop_all_lines + share, 2)
+        if _counts_toward_in_network_max(l):
+            oop_total = round(oop_total + share, 2)
 
     oop_max = _f(plan["oop_max_individual"])
     if oop_total > oop_max + TOL:
@@ -101,5 +126,13 @@ def check_eob(eob: dict, plan: dict) -> list[MathFinding]:
                    f"${oop_max:,.2f} out-of-pocket maximum. Amounts above the maximum "
                    f"are the plan's responsibility, not yours.",
             expected=oop_max, actual=oop_total))
+    elif oop_all_lines > oop_max + TOL:
+        findings.append(MathFinding(
+            line_id=None, check="oop_max_out_of_network", severity=Severity.WARNING,
+            detail=f"Counting out-of-network care, your running total (${oop_all_lines:,.2f}) is "
+                   f"past the plan's ${oop_max:,.2f} out-of-pocket maximum, but the maximum covers "
+                   f"in-network services, so the out-of-network share likely still applies. Ask the "
+                   f"plan whether it has a separate out-of-network maximum.",
+            expected=oop_max, actual=oop_all_lines))
 
     return findings
