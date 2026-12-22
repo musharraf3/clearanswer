@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 from dataclasses import asdict
 
+from .agent import prompt_sha256  # re-export for dry-run tooling
 from .corpus import chunk_index, load_corpus, load_plan
 from .grounding import apply_guard
 from .mathcheck import check_eob

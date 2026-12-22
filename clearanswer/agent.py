@@ -11,6 +11,7 @@ correct citations, correct next steps.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -23,6 +24,8 @@ from . import MODEL_TEACHER, MODEL_WORKER
 
 API_URL = "https://api.anthropic.com/v1/messages"
 SKILL_PATH = Path(__file__).resolve().parent.parent / "skills" / "eob-decoding.md"
+
+MAX_TOKENS = 3500
 
 ARMS = {
     "worker": (MODEL_WORKER, False),
@@ -121,18 +124,28 @@ def _post(payload: dict, retries: int = 3) -> dict:
     raise RuntimeError("unreachable")
 
 
+def prompt_sha256(system: str, user: str) -> str:
+    """One hash for the pair of prompts, as sent."""
+    h = hashlib.sha256()
+    for part in (system, user):
+        data = part.encode("utf-8")
+        h.update(len(data).to_bytes(8, "big") + data)
+    return h.hexdigest()
+
+
 def call_model(arm: str, user_prompt: str) -> tuple[dict, dict, str]:
     """Returns (parsed_json, usage, model_id)."""
     model, _ = ARMS[arm]
     system = build_system(arm)
     data = _post({
         "model": model,
-        "max_tokens": 3500,
+        "max_tokens": MAX_TOKENS,
         "system": system,
         "messages": [{"role": "user", "content": user_prompt}],
     })
     usage = {"input_tokens": data["usage"]["input_tokens"],
-             "output_tokens": data["usage"]["output_tokens"]}
+             "output_tokens": data["usage"]["output_tokens"],
+             "prompt_sha256": prompt_sha256(system, user_prompt)}
     # Some models emit a thinking block before the text block.
     text = next(b["text"] for b in data["content"] if b.get("type") == "text")
     return _extract_json(text), usage, model
