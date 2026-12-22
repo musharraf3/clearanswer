@@ -24,4 +24,5 @@ jobs:
       - run: python evals/guard_eval.py
       - run: python evals/significance.py --check
       - run: python evals/next_cases.py --check
+      - run: python evals/dry_run.py --check
       - run: python -m clearanswer decode --eob examples/eobs/eob_06.json --offline

@@ -24,6 +24,8 @@ from . import MODEL_TEACHER, MODEL_WORKER
 API_URL = "https://api.anthropic.com/v1/messages"
 SKILL_PATH = Path(__file__).resolve().parent.parent / "skills" / "eob-decoding.md"
 
+MAX_TOKENS = 3500
+
 ARMS = {
     "worker": (MODEL_WORKER, False),
     "worker+skill": (MODEL_WORKER, True),
@@ -127,7 +129,7 @@ def call_model(arm: str, user_prompt: str) -> tuple[dict, dict, str]:
     system = build_system(arm)
     data = _post({
         "model": model,
-        "max_tokens": 3500,
+        "max_tokens": MAX_TOKENS,
         "system": system,
         "messages": [{"role": "user", "content": user_prompt}],
     })
