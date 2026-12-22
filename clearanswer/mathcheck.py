@@ -7,19 +7,48 @@ model's context and always shown to the user verbatim.
 Checks:
   line_arithmetic   allowed - plan_paid == deductible + copay + coinsurance + not_covered
   coinsurance_rate  coinsurance ≈ plan rate × (allowed - deductible_applied), in-network
-  duplicate_line    same CPT + same date of service appearing twice
+  duplicate_line    same CPT + same date of service charged twice, after reversals are netted out
   preventive_zero   ACA preventive services should cost the member $0 in-network
   co_group_billing  CO-group adjustments are provider write-offs — member never owes them
-  oop_max           running out-of-pocket total vs the plan's OOP maximum
+  oop_max           running in-network out-of-pocket total vs the plan's OOP maximum
+  oop_max_out_of_network
+                    only out-of-network office-type care takes the total past the maximum:
+                    a warning, because that care doesn't count toward the in-network maximum
 """
 
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, defaultdict
 
 from .models import MathFinding, Severity
 
 TOL = 0.01
+
+# Out-of-network lines in these settings are paid at the in-network level (emergency care,
+# and out-of-network clinicians working at an in-network hospital), so their cost share
+# counts toward the in-network out-of-pocket maximum.
+IN_NETWORK_LEVEL_SETTINGS = {"emergency room", "in-network hospital"}
+
+
+def _counts_toward_in_network_max(line: dict) -> bool:
+    network = str(line.get("network", "")).strip().lower()
+    if network == "in":
+        return True
+    return network == "out" and str(line.get("place_of_service", "")).strip().lower() in IN_NETWORK_LEVEL_SETTINGS
+
+
+def _is_reversal(line: dict) -> bool:
+    return _f(line.get("allowed")) < 0 or _f(line.get("plan_paid")) < 0
+
+
+_REVERSAL_FIELDS = ("allowed", "plan_paid", "deductible", "copay", "coinsurance", "not_covered", "patient_resp")
+
+
+def _amount_signature(line: dict, sign: int = 1) -> tuple:
+    # A reversal must negate the same financial line, not merely share CPT/date.
+    return (str(line.get("network", "")).strip().lower(),
+            str(line.get("place_of_service", "")).strip().lower(),
+            *(round(sign * _f(line.get(k)), 2) for k in _REVERSAL_FIELDS))
 
 
 def _f(x) -> float:
@@ -30,9 +59,18 @@ def check_eob(eob: dict, plan: dict) -> list[MathFinding]:
     findings: list[MathFinding] = []
     lines = eob["lines"]
 
-    # duplicate detection
-    key_counts = Counter((l["cpt"], l["date_of_service"]) for l in lines)
-    for (cpt, dos), n in key_counts.items():
+    # Net at most one exact financially opposite charge per reversal. A partial
+    # adjustment or a different line on the same date cannot hide two charges.
+    charges = defaultdict(Counter)
+    reversals = defaultdict(Counter)
+    for l in lines:
+        key = (l["cpt"], l["date_of_service"])
+        if _is_reversal(l):
+            reversals[key][_amount_signature(l, -1)] += 1
+        else:
+            charges[key][_amount_signature(l)] += 1
+    for (cpt, dos), counts in charges.items():
+        n = sum((counts - reversals[(cpt, dos)]).values())
         if n > 1:
             ids = [l["line_id"] for l in lines if l["cpt"] == cpt and l["date_of_service"] == dos]
             findings.append(MathFinding(
@@ -42,6 +80,8 @@ def check_eob(eob: dict, plan: dict) -> list[MathFinding]:
 
     oop_before = _f(eob.get("oop_used_before", 0))
     oop_total = oop_before
+    oop_all_lines = oop_before
+    unknown_network_share = 0.0
 
     for l in lines:
         allowed, paid = _f(l["allowed"]), _f(l["plan_paid"])
@@ -90,7 +130,12 @@ def check_eob(eob: dict, plan: dict) -> list[MathFinding]:
                                f"the provider writes this off. It should never appear as an "
                                f"amount you owe.", expected=0.0, actual=resp))
 
-        oop_total = round(oop_total + ded + copay + coins, 2)
+        share = ded + copay + coins
+        oop_all_lines = round(oop_all_lines + share, 2)
+        if _counts_toward_in_network_max(l):
+            oop_total = round(oop_total + share, 2)
+        elif str(l.get("network", "")).strip().lower() not in {"in", "out"}:
+            unknown_network_share = round(unknown_network_share + share, 2)
 
     oop_max = _f(plan["oop_max_individual"])
     if oop_total > oop_max + TOL:
@@ -101,5 +146,19 @@ def check_eob(eob: dict, plan: dict) -> list[MathFinding]:
                    f"${oop_max:,.2f} out-of-pocket maximum. Amounts above the maximum "
                    f"are the plan's responsibility, not yours.",
             expected=oop_max, actual=oop_total))
+    elif unknown_network_share and oop_all_lines > oop_max + TOL:
+        findings.append(MathFinding(
+            line_id=None, check="oop_max_network_unknown", severity=Severity.WARNING,
+            detail="The network status of some lines is unknown; confirm which costs count toward "
+                   "the in-network maximum before drawing a conclusion.",
+            expected=oop_max, actual=oop_all_lines))
+    elif oop_all_lines > oop_max + TOL:
+        findings.append(MathFinding(
+            line_id=None, check="oop_max_out_of_network", severity=Severity.WARNING,
+            detail=f"Counting out-of-network care, your running total (${oop_all_lines:,.2f}) is "
+                   f"past the plan's ${oop_max:,.2f} out-of-pocket maximum, but the maximum covers "
+                   f"in-network services, so the out-of-network share likely still applies. Ask the "
+                   f"plan whether it has a separate out-of-network maximum.",
+            expected=oop_max, actual=oop_all_lines))
 
     return findings
