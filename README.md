@@ -91,7 +91,7 @@ and the prompt-leak tests cover all 30. The model arms have not been run on them
 
 Before that run, `python evals/dry_run.py` builds all 90 prompts with no API call and writes
 [`evals/next/dry_run.md`](evals/next/dry_run.md): an estimated $3.54 for all three arms (Fable 5
-is $3.18 of it), and $7.51 if every reply ran to the token limit. The estimate is calibrated
+is $3.18 of it), and $7.51 estimated with every reply at the token limit (input costs still estimated). The estimate is calibrated
 on the tokens the first run recorded. `--show eob_29 worker+skill` prints any one prompt for
 review. Each prompt's hash is in `evals/next/prompts.sha256.json`, which CI keeps current.
 Every live output records the hash of the prompt it was sent, and `python evals/dry_run.py

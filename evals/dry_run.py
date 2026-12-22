@@ -103,13 +103,14 @@ prints any one of them.
 
 ## Estimated cost
 
-| Arm | Model | Input tokens (est.) | Output tokens (est.) | Cost (est.) | Ceiling |
+| Arm | Model | Input tokens (est.) | Output tokens (est.) | Cost (est.) | At output cap (est.) |
 |---|---|---|---|---|---|
 {chr(10).join(rows)}
 | **All arms** | | | | **${totals['est']:.2f}** | **${totals['ceiling']:.2f}** |
 
-The ceiling assumes every reply runs to the {MAX_TOKENS:,}-token limit. Prices are the list
-prices in `evals/run_evals.py`; check them before the run.
+The output-cap estimate assumes every reply runs to the {MAX_TOKENS:,}-token limit, but
+input tokens are still estimated, so this is not a guaranteed spending ceiling. Prices are
+the list prices in `evals/run_evals.py`; check them before the run.
 
 ## How the estimate is made
 
@@ -126,12 +127,17 @@ exact. Output tokens are each arm's recorded average per case.
 
 Each live output records the hash of the prompts it was sent (`usage.prompt_sha256`).
 `python evals/dry_run.py --verify` checks every cached output for these 30 cases against
-this manifest and lists any case that was sent something else.
+this manifest and lists missing or mismatched outputs. It returns nonzero until every
+expected case/arm is present with its reviewed prompt hash and expected model.
 """
     return manifest, md
 
 
 def verify(manifest: dict) -> int:
+    expected_ids = {eob['eob_id'] for eob in _cases(NEXT)}
+    if set(manifest) != expected_ids or any(set(arms) != set(ARMS) for arms in manifest.values()):
+        print('manifest is incomplete or has unexpected case/arm entries', file=sys.stderr)
+        return 1
     missing, differ, ok = [], [], 0
     for eob_id, arms in sorted(manifest.items()):
         for arm, sha in arms.items():
@@ -139,16 +145,17 @@ def verify(manifest: dict) -> int:
             sent = (rec or {}).get("usage", {}).get("prompt_sha256") if rec else None
             if sent is None:
                 missing.append(f"{eob_id} {arm}")
-            elif sent != sha:
+            elif (sent != sha or rec.get('eob_id') != eob_id or rec.get('arm') != arm
+                  or rec.get('model') != ARMS[arm][0]):
                 differ.append(f"{eob_id} {arm}")
             else:
                 ok += 1
     print(f"{ok} outputs were sent the reviewed prompts")
     if differ:
-        print(f"{len(differ)} were sent different prompts: " + ", ".join(differ))
+        print(f"{len(differ)} had a prompt or identity mismatch: " + ", ".join(differ))
     if missing:
         print(f"{len(missing)} have no output with a recorded prompt hash yet")
-    return 1 if differ else 0
+    return 1 if differ or missing else 0
 
 
 def main() -> int:

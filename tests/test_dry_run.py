@@ -73,6 +73,24 @@ class DryRunTests(TestCase):
             tmp.rmdir()
             tmp.parent.rmdir()
 
+    def test_missing_or_incomplete_run_never_passes(self):
+        with mock.patch.object(dry_run, "_cached", return_value=None):
+            self.assertEqual(dry_run.verify(MANIFEST), 1)
+        self.assertEqual(dry_run.verify({}), 1)
+
+    def test_hash_is_of_the_prompt_actually_sent(self):
+        eob = json.loads((dry_run.NEXT / "eob_29.json").read_text(encoding="utf-8"))
+        reply = {"summary": "s", "total_you_owe": None, "actions": [], "escalate": True,
+                 "escalate_reason": "r", "lines": []}
+        fake = {"usage": {"input_tokens": 10, "output_tokens": 5},
+                "content": [{"type": "text", "text": json.dumps(reply)}]}
+        with mock.patch.object(agent, "build_system", side_effect=["sent prompt", "later prompt"]), \
+                mock.patch.object(agent, "_post", return_value=fake) as send:
+            r = pipeline.run_decode(eob, "worker+skill")
+        payload = send.call_args.args[0]
+        self.assertEqual(r.usage["prompt_sha256"],
+                         pipeline.prompt_sha256(payload["system"], payload["messages"][0]["content"]))
+
     def test_estimate_is_near_the_first_runs_cost_per_case(self):
         text = dry_run.REPORT.read_text(encoding="utf-8")
         total = float(text.split("**All arms** | | | | **$")[1].split("**")[0])

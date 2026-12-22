@@ -7,10 +7,10 @@ verification status. Nothing the user sees is unexplainable.
 
 from __future__ import annotations
 
-import hashlib
 import json
 from dataclasses import asdict
 
+from .agent import prompt_sha256  # re-export for dry-run tooling
 from .corpus import chunk_index, load_corpus, load_plan
 from .grounding import apply_guard
 from .mathcheck import check_eob
@@ -62,23 +62,11 @@ def build_prompts(eob: dict, arm: str) -> dict:
     return {"model": ARMS[arm][0], "system": build_system(arm), "user": user_prompt}
 
 
-def prompt_sha256(system: str, user: str) -> str:
-    """One hash for the pair of prompts, as sent."""
-    h = hashlib.sha256()
-    for part in (system, user):
-        data = part.encode("utf-8")
-        h.update(len(data).to_bytes(8, "big") + data)
-    return h.hexdigest()
-
-
 def run_decode(eob: dict, arm: str) -> DecodeResult:
-    from .agent import build_system, call_model  # lazy: the model call only happens in live mode
+    from .agent import call_model  # lazy: the model call only happens in live mode
 
     findings, retrieval, _, user_prompt, by_id = _prepare(eob)
     raw, usage, model = call_model(arm, user_prompt)
-    # Record which prompt produced this output, so a run can be checked
-    # against the prompts reviewed beforehand (evals/dry_run.py --verify).
-    usage = {**usage, "prompt_sha256": prompt_sha256(build_system(arm), user_prompt)}
 
     lines = [LineDecode.from_dict(l) for l in raw["lines"]]
     for l in lines:

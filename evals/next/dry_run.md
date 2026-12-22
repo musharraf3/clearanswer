@@ -7,15 +7,16 @@ prints any one of them.
 
 ## Estimated cost
 
-| Arm | Model | Input tokens (est.) | Output tokens (est.) | Cost (est.) | Ceiling |
+| Arm | Model | Input tokens (est.) | Output tokens (est.) | Cost (est.) | At output cap (est.) |
 |---|---|---|---|---|---|
 | worker | claude-haiku-4-5-20251001 | 40,667 | 22,311 | $0.15 | $0.57 |
 | worker+skill | claude-haiku-4-5-20251001 | 83,689 | 24,477 | $0.21 | $0.61 |
 | teacher+skill | claude-fable-5 | 109,005 | 41,769 | $3.18 | $6.34 |
 | **All arms** | | | | **$3.54** | **$7.51** |
 
-The ceiling assumes every reply runs to the 3,500-token limit. Prices are the list
-prices in `evals/run_evals.py`; check them before the run.
+The output-cap estimate assumes every reply runs to the 3,500-token limit, but
+input tokens are still estimated, so this is not a guaranteed spending ceiling. Prices are
+the list prices in `evals/run_evals.py`; check them before the run.
 
 ## How the estimate is made
 
@@ -34,4 +35,5 @@ exact. Output tokens are each arm's recorded average per case.
 
 Each live output records the hash of the prompts it was sent (`usage.prompt_sha256`).
 `python evals/dry_run.py --verify` checks every cached output for these 30 cases against
-this manifest and lists any case that was sent something else.
+this manifest and lists missing or mismatched outputs. It returns nonzero until every
+expected case/arm is present with its reviewed prompt hash and expected model.
