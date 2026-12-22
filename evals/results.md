@@ -1,7 +1,13 @@
 # ClearAnswer eval results
 
-Scored 2026-12-12 · 10 synthetic EOB cases · all numbers from REAL API runs
+Scored 2026-12-22 · 10 synthetic EOB cases · all numbers from REAL API runs
 (cached in `examples/outputs/`; math-flag detection is deterministic code and identical across arms).
+
+**Before you use these numbers:** the recorded runs for these ten cases sent each case's
+scenario label to the model (on four it named the planted error), and the skill pack's
+examples carried the details of eob_02, eob_03 and eob_05. The accuracy, must-mention and
+escalation columns are not evidence about either model or the skill pack; the cost column
+stands. Both leaks are closed and checked by `tests/test_prompt_leaks.py`. See the README.
 
 | Arm | Model | Line category acc. | Extra rows | Must-mention coverage | Citation groundedness | Escalation acc. | FK grade | Total cost |
 |---|---|---|---|---|---|---|---|---|
