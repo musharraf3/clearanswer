@@ -77,3 +77,20 @@ class Duplicates(TestCase):
     def test_three_charges_with_one_reversed_is_still_a_duplicate(self):
         reversal = line("L2", allowed=-200.0, paid=-160.0, coins=-40.0)
         self.assertIn("duplicate_line", checks(eob([line("L1"), reversal, line("L3"), line("L4")])))
+
+    def test_partial_adjustment_does_not_hide_two_charges(self):
+        partial = line("L3", allowed=-100.0, paid=-80.0, coins=-20.0)
+        self.assertIn("duplicate_line", checks(eob([line("L1"), line("L2"), partial])))
+
+    def test_other_network_reversal_does_not_hide_two_charges(self):
+        reversal = line("L3", network="out", allowed=-200.0, paid=-160.0, coins=-40.0)
+        self.assertIn("duplicate_line", checks(eob([line("L1"), line("L2"), reversal])))
+
+
+class MissingNetwork(TestCase):
+    def test_unknown_status_requires_review_not_definite_maximum_error(self):
+        l = line("L1", coins=200.0, paid=0.0, allowed=200.0)
+        del l["network"]
+        got = checks(eob([l], 6400.0))
+        self.assertNotIn("oop_max", got)
+        self.assertIn("oop_max_network_unknown", got)

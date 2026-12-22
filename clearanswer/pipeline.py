@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 from dataclasses import asdict
 
+from .agent import prompt_sha256  # re-export for dry-run tooling
 from .corpus import chunk_index, load_corpus, load_plan
 from .grounding import apply_guard
 from .mathcheck import check_eob
@@ -26,8 +27,9 @@ def _line_query(line: dict) -> str:
     return " ".join(str(p) for p in parts)
 
 
-def run_decode(eob: dict, arm: str) -> DecodeResult:
-    from .agent import build_user_prompt, call_model  # lazy: needs anthropic only in live mode
+def _prepare(eob: dict) -> tuple[list, dict, dict, str, dict]:
+    """Math findings, retrieval and the user prompt: everything before the model call."""
+    from .agent import build_user_prompt
 
     chunks = load_corpus()
     index = BM25Index(chunks)
@@ -48,7 +50,23 @@ def run_decode(eob: dict, arm: str) -> DecodeResult:
             for h in hits
         ]
 
-    raw, usage, model = call_model(arm, build_user_prompt(eob, findings_json, retrieved_for_prompt))
+    user_prompt = build_user_prompt(eob, findings_json, retrieved_for_prompt)
+    return findings, retrieval, retrieved_for_prompt, user_prompt, by_id
+
+
+def build_prompts(eob: dict, arm: str) -> dict:
+    """The exact system and user prompts a live run sends for this EOB and arm, with no API call."""
+    from .agent import ARMS, build_system
+
+    _, _, _, user_prompt, _ = _prepare(eob)
+    return {"model": ARMS[arm][0], "system": build_system(arm), "user": user_prompt}
+
+
+def run_decode(eob: dict, arm: str) -> DecodeResult:
+    from .agent import call_model  # lazy: the model call only happens in live mode
+
+    findings, retrieval, _, user_prompt, by_id = _prepare(eob)
+    raw, usage, model = call_model(arm, user_prompt)
 
     lines = [LineDecode.from_dict(l) for l in raw["lines"]]
     for l in lines:

@@ -18,7 +18,7 @@ Checks:
 
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, defaultdict
 
 from .models import MathFinding, Severity
 
@@ -31,13 +31,24 @@ IN_NETWORK_LEVEL_SETTINGS = {"emergency room", "in-network hospital"}
 
 
 def _counts_toward_in_network_max(line: dict) -> bool:
-    if line.get("network") != "out":
+    network = str(line.get("network", "")).strip().lower()
+    if network == "in":
         return True
-    return str(line.get("place_of_service", "")).strip().lower() in IN_NETWORK_LEVEL_SETTINGS
+    return network == "out" and str(line.get("place_of_service", "")).strip().lower() in IN_NETWORK_LEVEL_SETTINGS
 
 
 def _is_reversal(line: dict) -> bool:
     return _f(line.get("allowed")) < 0 or _f(line.get("plan_paid")) < 0
+
+
+_REVERSAL_FIELDS = ("allowed", "plan_paid", "deductible", "copay", "coinsurance", "not_covered", "patient_resp")
+
+
+def _amount_signature(line: dict, sign: int = 1) -> tuple:
+    # A reversal must negate the same financial line, not merely share CPT/date.
+    return (str(line.get("network", "")).strip().lower(),
+            str(line.get("place_of_service", "")).strip().lower(),
+            *(round(sign * _f(line.get(k)), 2) for k in _REVERSAL_FIELDS))
 
 
 def _f(x) -> float:
@@ -48,12 +59,18 @@ def check_eob(eob: dict, plan: dict) -> list[MathFinding]:
     findings: list[MathFinding] = []
     lines = eob["lines"]
 
-    # duplicate detection: a reversal (negative amounts) cancels one charge, so a
-    # reversal and a rebill of the same service is not a duplicate
-    key_counts: Counter = Counter()
+    # Net at most one exact financially opposite charge per reversal. A partial
+    # adjustment or a different line on the same date cannot hide two charges.
+    charges = defaultdict(Counter)
+    reversals = defaultdict(Counter)
     for l in lines:
-        key_counts[(l["cpt"], l["date_of_service"])] += -1 if _is_reversal(l) else 1
-    for (cpt, dos), n in key_counts.items():
+        key = (l["cpt"], l["date_of_service"])
+        if _is_reversal(l):
+            reversals[key][_amount_signature(l, -1)] += 1
+        else:
+            charges[key][_amount_signature(l)] += 1
+    for (cpt, dos), counts in charges.items():
+        n = sum((counts - reversals[(cpt, dos)]).values())
         if n > 1:
             ids = [l["line_id"] for l in lines if l["cpt"] == cpt and l["date_of_service"] == dos]
             findings.append(MathFinding(
@@ -64,6 +81,7 @@ def check_eob(eob: dict, plan: dict) -> list[MathFinding]:
     oop_before = _f(eob.get("oop_used_before", 0))
     oop_total = oop_before
     oop_all_lines = oop_before
+    unknown_network_share = 0.0
 
     for l in lines:
         allowed, paid = _f(l["allowed"]), _f(l["plan_paid"])
@@ -116,6 +134,8 @@ def check_eob(eob: dict, plan: dict) -> list[MathFinding]:
         oop_all_lines = round(oop_all_lines + share, 2)
         if _counts_toward_in_network_max(l):
             oop_total = round(oop_total + share, 2)
+        elif str(l.get("network", "")).strip().lower() not in {"in", "out"}:
+            unknown_network_share = round(unknown_network_share + share, 2)
 
     oop_max = _f(plan["oop_max_individual"])
     if oop_total > oop_max + TOL:
@@ -126,6 +146,12 @@ def check_eob(eob: dict, plan: dict) -> list[MathFinding]:
                    f"${oop_max:,.2f} out-of-pocket maximum. Amounts above the maximum "
                    f"are the plan's responsibility, not yours.",
             expected=oop_max, actual=oop_total))
+    elif unknown_network_share and oop_all_lines > oop_max + TOL:
+        findings.append(MathFinding(
+            line_id=None, check="oop_max_network_unknown", severity=Severity.WARNING,
+            detail="The network status of some lines is unknown; confirm which costs count toward "
+                   "the in-network maximum before drawing a conclusion.",
+            expected=oop_max, actual=oop_all_lines))
     elif oop_all_lines > oop_max + TOL:
         findings.append(MathFinding(
             line_id=None, check="oop_max_out_of_network", severity=Severity.WARNING,

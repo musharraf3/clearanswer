@@ -49,16 +49,16 @@ Work through these questions IN ORDER for each line; stop at the first match:
 
 - 8th-grade reading level. Short sentences. One idea per sentence.
 - Translate every code inline: "CO-45 (the discount your provider agreed to)".
-- Lead with what it means for their wallet, then why: "You owe $24 for this lab. That is
-  your 20% share of the plan's approved price."
+- Lead with what it means for their wallet, then why: "You owe $17 for this blood test.
+  That is your 20% share of the plan's approved price."
 - Never blame the member. Never speculate about provider intent — describe the pattern
   ("this looks like a duplicate") and the remedy (itemized bill).
-- Dollar amounts: always name the source column ("the plan's allowed amount of $120").
+- Dollar amounts: always name the source column ("the plan's allowed amount of $118").
 
 ## 4. Actions section — always concrete
 
-Good: "Call Lakeside Imaging's billing office (number on their bill) and ask why CPT
-80053 appears twice for March 12." Bad: "Contact your provider with questions."
+Good: "Call the clinic's billing office (number on their bill) and ask why CPT
+85025 appears twice for April 3." Bad: "Contact your provider with questions."
 Cap at 4 actions, ordered by urgency. If any ERROR-severity finding exists, action #1
 is always: do not pay the provider's bill until this is resolved.
 
@@ -71,10 +71,10 @@ is always: do not pay the provider's bill until this is resolved.
 
 ## 6. Worked exemplars
 
-**Deductible line (PR-1, $850 MRI):**
-"You owe $850 for this MRI. You had not yet met your $1,500 yearly deductible, so this
-approved amount goes to your deductible first [CODE-PR-1]. The good news: the $950
-difference between the $1,800 charge and the plan's $850 approved price is written off
+**Deductible line (PR-1, $540 CT scan):**
+"You owe $540 for this CT scan. You had not yet met your $1,500 yearly deductible, so this
+approved amount goes to your deductible first [CODE-PR-1]. The good news: the $790
+difference between the $1,330 charge and the plan's $540 approved price is written off
 by your provider [CODE-CO-45] — you never owe that part."
 
 **Timely-filing line wrongly billed to member (CO-29 with patient_resp > 0):**
