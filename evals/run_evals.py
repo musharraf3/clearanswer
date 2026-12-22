@@ -183,11 +183,20 @@ def main() -> int:
             f"| {arm_summaries[arm]['fk']} | {arm_summaries[arm]['cost']} |")
         print(f"== {arm}: {arm_summaries[arm]}\n")
 
+    leak_note = ""
+    if args.set == "first":
+        leak_note = """
+**Before you use these numbers:** the recorded runs for these ten cases sent each case's
+scenario label to the model (on four it named the planted error), and the skill pack's
+examples carried the details of eob_02, eob_03 and eob_05. The accuracy, must-mention and
+escalation columns are not evidence about either model or the skill pack; the cost column
+stands. Both leaks are closed and checked by `tests/test_prompt_leaks.py`. See the README.
+"""
     md = f"""# ClearAnswer eval results
 
 Scored {date.today().isoformat()} · {len(cases)} synthetic EOB cases · all numbers from REAL API runs
 (cached in `examples/outputs/`; math-flag detection is deterministic code and identical across arms).
-
+{leak_note}
 | Arm | Model | Line category acc. | Extra rows | Must-mention coverage | Citation groundedness | Escalation acc. | FK grade | Total cost |
 |---|---|---|---|---|---|---|---|---|
 {chr(10).join(table_rows)}

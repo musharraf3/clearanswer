@@ -64,9 +64,23 @@ def load_skill() -> str:
     return SKILL_PATH.read_text(encoding="utf-8")
 
 
+# Keys on a test fixture that describe the scenario for people reading the
+# fixture. They are not part of the statement a member receives, and the
+# first recorded runs show what happens when they reach the model: the
+# one-liner named the planted error on four of the ten cases.
+FIXTURE_ONLY_KEYS = frozenset({"one_liner"})
+
+
+def build_system(arm: str) -> str:
+    """The system prompt sent for an arm: the rules, plus the skill pack when the arm uses it."""
+    _, use_skill = ARMS[arm]
+    return SYSTEM + ("\n\n=== SKILL PACK (authored by claude-fable-5) ===\n" + load_skill()
+                     if use_skill else "")
+
+
 def build_user_prompt(eob: dict, findings_json: str, retrieved: dict[str, list[dict]]) -> str:
     # The scenario summary is fixture metadata, not evidence on the EOB.
-    document = {key: value for key, value in eob.items() if key != "one_liner"}
+    document = {key: value for key, value in eob.items() if key not in FIXTURE_ONLY_KEYS}
     return (
         "EOB DOCUMENT (synthetic):\n" + json.dumps(document, indent=2) +
         "\n\nDETERMINISTIC MATH FINDINGS (already verified in code — repeat, don't recompute):\n" +
@@ -109,9 +123,8 @@ def _post(payload: dict, retries: int = 3) -> dict:
 
 def call_model(arm: str, user_prompt: str) -> tuple[dict, dict, str]:
     """Returns (parsed_json, usage, model_id)."""
-    model, use_skill = ARMS[arm]
-    system = SYSTEM + ("\n\n=== SKILL PACK (authored by claude-fable-5) ===\n" + load_skill()
-                       if use_skill else "")
+    model, _ = ARMS[arm]
+    system = build_system(arm)
     data = _post({
         "model": model,
         "max_tokens": 3500,
