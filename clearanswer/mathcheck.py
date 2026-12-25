@@ -14,6 +14,9 @@ Checks:
   oop_max_out_of_network
                     only out-of-network office-type care takes the total past the maximum:
                     a warning, because that care doesn't count toward the in-network maximum
+  deductible_max    when the EOB states the deductible already met this year
+                    (``deductible_used_before``), in-network deductible charged on this claim
+                    must not take the year's total past the plan's deductible
 """
 
 from __future__ import annotations
@@ -78,6 +81,11 @@ def check_eob(eob: dict, plan: dict) -> list[MathFinding]:
                 detail=f"CPT {cpt} on {dos} appears {n} times. Duplicate billing is one of the "
                        f"most common EOB errors — ask the provider for an itemized bill."))
 
+    deductible_known = "deductible_used_before" in eob
+    deductible_before = _f(eob.get("deductible_used_before", 0))
+    deductible_total = deductible_before
+    deductible_lines: list[str] = []
+
     oop_before = _f(eob.get("oop_used_before", 0))
     oop_total = oop_before
     oop_all_lines = oop_before
@@ -130,12 +138,31 @@ def check_eob(eob: dict, plan: dict) -> list[MathFinding]:
                                f"the provider writes this off. It should never appear as an "
                                f"amount you owe.", expected=0.0, actual=resp))
 
+        if ded and _counts_toward_in_network_max(l):
+            deductible_total = round(deductible_total + ded, 2)
+            if ded > 0:
+                deductible_lines.append(lid)
+
         share = ded + copay + coins
         oop_all_lines = round(oop_all_lines + share, 2)
         if _counts_toward_in_network_max(l):
             oop_total = round(oop_total + share, 2)
         elif str(l.get("network", "")).strip().lower() not in {"in", "out"}:
             unknown_network_share = round(unknown_network_share + share, 2)
+
+    deductible_max = _f(plan.get("deductible_individual", 0))
+    if deductible_known and deductible_max and deductible_total > deductible_max + TOL:
+        left = max(0.0, round(deductible_max - deductible_before, 2))
+        over = round(deductible_total - deductible_max, 2)
+        findings.append(MathFinding(
+            line_id=",".join(deductible_lines) or None, check="deductible_max",
+            severity=Severity.ERROR,
+            detail=f"This claim charges ${deductible_total - deductible_before:,.2f} toward the "
+                   f"deductible, but only ${left:,.2f} of the plan's ${deductible_max:,.2f} "
+                   f"deductible was left (${deductible_before:,.2f} already met this year). "
+                   f"The ${over:,.2f} above it should be paid at the after-deductible rate. "
+                   f"Ask the plan to reprocess the claim.",
+            expected=deductible_max, actual=deductible_total))
 
     oop_max = _f(plan["oop_max_individual"])
     if oop_total > oop_max + TOL:

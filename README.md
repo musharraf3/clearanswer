@@ -12,7 +12,7 @@ The EOB is the most-received, least-understood document in US healthcare. Per [K
 
 ## Why "glass box" — four engineering choices, not a metaphor
 
-1. **The model never does arithmetic.** Deterministic Python re-computes every line (`clearanswer/mathcheck.py`) — deductible + copay + coinsurance + not-covered vs "you owe," coinsurance against the plan's actual rate, duplicates, CO-group liability, the out-of-pocket max — *before* the model sees the document. AI explains; code verifies.
+1. **The model never does arithmetic.** Deterministic Python re-computes every line (`clearanswer/mathcheck.py`) — deductible + copay + coinsurance + not-covered vs "you owe," coinsurance against the plan's actual rate, duplicates, CO-group liability, the out-of-pocket max, the deductible left for the year when the EOB states how much is already met — *before* the model sees the document. AI explains; code verifies.
 2. **Retrieval you can read.** BM25 over three human-readable corpora (adjustment-code dictionary, plan benefits, patient rights). Every retrieved passage carries its score *and the exact matched terms* into the output. No opaque embedding similarity.
 3. **Citations are enforced, not requested.** Every statement about a code, plan rule, or right must name a chunk ID plus a verbatim quote — and code verifies the quote exists in that specific chunk (`clearanswer/grounding.py`). Failures are flagged for human review, never silently trusted.
 4. **Refusal is a feature.** Low groundedness, uncovered questions, or any code-detected billing error triggers escalation to a human. The system is designed to know when it should not answer.

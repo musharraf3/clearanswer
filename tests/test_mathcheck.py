@@ -94,3 +94,60 @@ class MissingNetwork(TestCase):
         got = checks(eob([l], 6400.0))
         self.assertNotIn("oop_max", got)
         self.assertIn("oop_max_network_unknown", got)
+
+
+class DeductibleCap(TestCase):
+    """The deductible can be charged only up to what is left of it this year."""
+
+    def ded_line(self, lid, ded, network="in", pos="office"):
+        return line(lid, network=network, pos=pos, allowed=ded, paid=0.0, ded=ded, coins=0.0)
+
+    def with_used(self, lines, used):
+        e = eob(lines)
+        e["deductible_used_before"] = used
+        return e
+
+    def test_deductible_past_the_plan_amount_is_an_error(self):
+        e = self.with_used([self.ded_line("L1", 400.0)], 1300.0)
+        found = [f for f in check_eob(e, PLAN) if f.check == "deductible_max"]
+        self.assertEqual(len(found), 1)
+        self.assertEqual((found[0].expected, found[0].actual), (1500.0, 1700.0))
+        self.assertIn("only $200.00", found[0].detail)
+        self.assertIn("$200.00 above it", found[0].detail)
+        self.assertEqual(found[0].line_id, "L1")
+
+    def test_exactly_meeting_the_deductible_is_fine(self):
+        e = self.with_used([self.ded_line("L1", 200.0)], 1300.0)
+        self.assertNotIn("deductible_max", checks(e))
+
+    def test_lines_add_up_across_the_claim(self):
+        e = self.with_used([self.ded_line("L1", 150.0), self.ded_line("L2", 150.0, pos="lab")], 1300.0)
+        found = [f for f in check_eob(e, PLAN) if f.check == "deductible_max"]
+        self.assertEqual(found[0].line_id, "L1,L2")
+
+    def test_out_of_network_office_deductible_does_not_count(self):
+        e = self.with_used([self.ded_line("L1", 400.0, network="out")], 1300.0)
+        self.assertNotIn("deductible_max", checks(e))
+
+    def test_emergency_care_out_of_network_counts(self):
+        e = self.with_used([self.ded_line("L1", 400.0, network="out", pos="emergency room")], 1300.0)
+        self.assertIn("deductible_max", checks(e))
+
+    def test_reversal_nets_out(self):
+        rev = self.ded_line("L2", -400.0)
+        rev["plan_paid"] = 0.0
+        e = self.with_used([self.ded_line("L1", 400.0), rev, self.ded_line("L3", 200.0)], 1300.0)
+        self.assertNotIn("deductible_max", checks(e))
+
+    def test_unknown_prior_deductible_is_not_guessed(self):
+        e = eob([self.ded_line("L1", 1600.0)])
+        self.assertNotIn("deductible_max", checks(e))
+
+    def test_bundled_eobs_do_not_state_the_prior_deductible(self):
+        import glob
+        import json
+        files = glob.glob(str(ROOT / "examples" / "eobs" / "*.json"))
+        files += glob.glob(str(ROOT / "evals" / "next" / "eobs" / "*.json"))
+        self.assertTrue(files)
+        for f in files:
+            self.assertNotIn("deductible_used_before", json.loads(Path(f).read_text()))
