@@ -186,6 +186,42 @@ flowchart LR
     G --> H[Glass-box report:<br/>explain · cite · flag · escalate]
 ```
 
+## Reproduce the offline checks
+
+No key, no installs, no cost. These are the checks CI runs:
+
+```bash
+python -m unittest discover -s tests -v
+python evals/guard_eval.py
+python evals/significance.py --check
+python evals/next_cases.py --check
+python evals/dry_run.py --check
+python -m clearanswer decode --eob examples/eobs/eob_06.json --offline
+```
+
+## Limits
+
+- **Accuracy is not established.** The July 2026 accuracy columns came from
+  runs where the prompt and the skill pack leaked case details (see above).
+  Only the cost comparison stands. A clean live run of all three arms on the 30 new cases is ready
+  (estimated $3.54, at most $7.51) and waits on the owner's own API key and
+  decision; nothing in this repo runs it automatically.
+- The offline demo replays cached model outputs. The math checker and the
+  quote guard run live on your machine; the model does not.
+- All 40 EOBs are synthetic, and code meanings are simplified consumer
+  explanations, not plan rules.
+- The deductible check only fires when an EOB states how much deductible was
+  already met; none of the bundled EOBs does.
+- GitHub-hosted checks stopped running on this private repo on Dec 22, 2026
+  (an account billing block, not a test failure). Changes since then were
+  tested locally with the commands above.
+
+## Status
+
+This is a stopping point. The offline pipeline, guards and evals are
+complete; the open item is the clean live run above. This is a personal
+project.
+
 ## Responsible use
 
 Every member, provider, claim, and plan in this repository is synthetic. Code meanings are simplified consumer explanations of public X12 standards. ClearAnswer explains documents; it does not give billing, legal, or medical advice, and it never instructs payment. See [DISCLAIMER.md](DISCLAIMER.md).
