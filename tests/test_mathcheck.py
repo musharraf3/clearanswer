@@ -143,6 +143,22 @@ class DeductibleCap(TestCase):
         e = eob([self.ded_line("L1", 1600.0)])
         self.assertNotIn("deductible_max", checks(e))
 
+    def test_invalid_prior_is_review_only_not_zero_or_silent_pass(self):
+        for bad in (None, "", "1300", True, -1, float("nan"), float("inf"), 1600, 10**400):
+            with self.subTest(prior=bad):
+                got = checks(self.with_used([self.ded_line("L1", 1600.0)], bad))
+                self.assertNotIn("deductible_max", got)
+                self.assertIn("deductible_prior_unverified", got)
+
+    def test_prior_above_limit_does_not_blame_current_zero_deductible(self):
+        got = checks(self.with_used([line("L1")], 1600.0))
+        self.assertNotIn("deductible_max", got)
+        self.assertIn("deductible_prior_unverified", got)
+
+    def test_one_cent_above_cap_counts(self):
+        got = checks(self.with_used([self.ded_line("L1", 200.01)], 1300.0))
+        self.assertIn("deductible_max", got)
+
     def test_bundled_eobs_do_not_state_the_prior_deductible(self):
         import glob
         import json

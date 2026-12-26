@@ -22,6 +22,7 @@ Checks:
 from __future__ import annotations
 
 from collections import Counter, defaultdict
+from math import isfinite
 
 from .models import MathFinding, Severity
 
@@ -81,8 +82,16 @@ def check_eob(eob: dict, plan: dict) -> list[MathFinding]:
                 detail=f"CPT {cpt} on {dos} appears {n} times. Duplicate billing is one of the "
                        f"most common EOB errors — ask the provider for an itemized bill."))
 
-    deductible_known = "deductible_used_before" in eob
-    deductible_before = _f(eob.get("deductible_used_before", 0))
+    deductible_max = _f(plan.get("deductible_individual", 0))
+    prior = eob.get("deductible_used_before")
+    deductible_known = (type(prior) in (int, float) and 0 <= prior <= deductible_max
+                        and isfinite(prior))
+    if "deductible_used_before" in eob and not deductible_known:
+        findings.append(MathFinding(
+            line_id=None, check="deductible_prior_unverified", severity=Severity.WARNING,
+            detail="The reported prior deductible is missing, invalid or above this synthetic plan limit. "
+                   "Confirm the plan-year accumulator before attributing any excess to this claim."))
+    deductible_before = _f(prior) if deductible_known else 0.0
     deductible_total = deductible_before
     deductible_lines: list[str] = []
 
@@ -150,8 +159,7 @@ def check_eob(eob: dict, plan: dict) -> list[MathFinding]:
         elif str(l.get("network", "")).strip().lower() not in {"in", "out"}:
             unknown_network_share = round(unknown_network_share + share, 2)
 
-    deductible_max = _f(plan.get("deductible_individual", 0))
-    if deductible_known and deductible_max and deductible_total > deductible_max + TOL:
+    if deductible_known and round(deductible_total * 100) > round(deductible_max * 100):
         left = max(0.0, round(deductible_max - deductible_before, 2))
         over = round(deductible_total - deductible_max, 2)
         findings.append(MathFinding(
@@ -160,8 +168,8 @@ def check_eob(eob: dict, plan: dict) -> list[MathFinding]:
             detail=f"This claim charges ${deductible_total - deductible_before:,.2f} toward the "
                    f"deductible, but only ${left:,.2f} of the plan's ${deductible_max:,.2f} "
                    f"deductible was left (${deductible_before:,.2f} already met this year). "
-                   f"The ${over:,.2f} above it should be paid at the after-deductible rate. "
-                   f"Ask the plan to reprocess the claim.",
+                   f"The ${over:,.2f} above it may need reprocessing at the applicable after-deductible rate. "
+                   f"Ask the plan to verify the deductible accumulator and claim processing.",
             expected=deductible_max, actual=deductible_total))
 
     oop_max = _f(plan["oop_max_individual"])
